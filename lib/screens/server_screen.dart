@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../data/sample.dart';
 import '../services/repo.dart';
@@ -40,11 +41,13 @@ class _ServerScreenState extends State<ServerScreen> {
           _rooms = result[1] as List<VoiceRoomInfo>;
           _loading = false;
         });
-    } catch (_) {
+    } catch (e) {
       if (mounted)
         setState(() {
           _loading = false;
-          _error = 'Unable to load this server';
+          _error = kDebugMode
+              ? 'تعذر تحميل القنوات والغرف: $e'
+              : 'تعذر تحميل هذا السيرفر حاليًا';
         });
     }
   }

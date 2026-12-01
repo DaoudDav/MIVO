@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../services/repo.dart';
 import '../theme.dart';
@@ -51,11 +52,12 @@ class _StoreTabState extends State<StoreTab> {
         _wallet = result[2] as Map<String, dynamic>?;
         _loading = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (mounted)
         setState(() {
           _loading = false;
-          _error = 'المتجر غير متاح حاليًا';
+          _error =
+              kDebugMode ? 'تعذر تحميل المتجر: $e' : 'المتجر غير متاح حاليًا';
         });
     }
   }
@@ -107,7 +109,7 @@ class _StoreTabState extends State<StoreTab> {
                                   fontSize: 21, fontWeight: FontWeight.w700))
                         ])),
                     OutlinedButton(
-                        onPressed: () {},
+                        onPressed: _showTransactions,
                         style: OutlinedButton.styleFrom(
                             foregroundColor: p.onInk,
                             side: BorderSide(color: p.onInk.withOpacity(.5))),
@@ -265,6 +267,7 @@ class _StoreTabState extends State<StoreTab> {
                                 if (mounted) {
                                   Navigator.pop(context);
                                   await _load();
+                                  if (!mounted) return;
                                   ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
                                           content:
@@ -281,5 +284,59 @@ class _StoreTabState extends State<StoreTab> {
                           ? 'مملوك بالفعل'
                           : 'شراء ${item['price'] ?? 0} عملة'))
                 ])));
+  }
+
+  Future<void> _showTransactions() async {
+    try {
+      final rows = await Repo.walletTransactions();
+      if (!mounted) return;
+      showModalBottomSheet(
+          context: context,
+          showDragHandle: true,
+          isScrollControlled: true,
+          builder: (_) => SafeArea(
+              child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                  child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 420),
+                      child: rows.isEmpty
+                          ? Center(
+                              child: Text('لا توجد معاملات حتى الآن',
+                                  style: TextStyle(color: Pal.of(context).mut)))
+                          : ListView(children: [
+                              const Text('المعاملات',
+                                  style: TextStyle(
+                                      fontSize: 21,
+                                      fontWeight: FontWeight.w800)),
+                              const SizedBox(height: 10),
+                              for (final row in rows)
+                                ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: CircleAvatar(
+                                        backgroundColor: Pal.of(context).row,
+                                        child: Icon(
+                                            (row['amount'] as num? ?? 0) < 0
+                                                ? Icons.shopping_bag_outlined
+                                                : Icons.add,
+                                            color: Pal.of(context).tx)),
+                                    title: Text('${row['reason'] ?? 'معاملة'}'),
+                                    subtitle: Text('${row['created_at'] ?? ''}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis),
+                                    trailing: Text('${row['amount'] ?? 0}',
+                                        style: TextStyle(
+                                            color:
+                                                (row['amount'] as num? ?? 0) < 0
+                                                    ? Pal.of(context).acc
+                                                    : emerald,
+                                            fontWeight: FontWeight.w800)))
+                            ])))));
+    } catch (e) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(kDebugMode
+                ? 'تعذر تحميل المعاملات: $e'
+                : 'تعذر تحميل المعاملات')));
+    }
   }
 }

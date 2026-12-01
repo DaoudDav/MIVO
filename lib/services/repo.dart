@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../data/sample.dart';
 
@@ -59,45 +60,61 @@ class Repo {
           'id', myId);
 
   static Future<List<Freq>> frequencies() async {
-    final rows = await sb
-        .from('mivo_frequencies')
-        .select('id,code,name,native_name,flag_emoji')
-        .eq('is_active', true)
-        .order('sort_order')
-        .limit(100);
-    return [
-      for (final row in rows) Freq.fromMap(Map<String, dynamic>.from(row))
-    ];
+    try {
+      final rows = await sb
+          .from('mivo_frequencies')
+          .select('id,code,name,native_name,flag_emoji')
+          .eq('is_active', true)
+          .order('sort_order')
+          .limit(100);
+      return [
+        for (final row in rows) Freq.fromMap(Map<String, dynamic>.from(row))
+      ];
+    } catch (e, st) {
+      debugPrint('Repo.frequencies failed: $e');
+      debugPrintStack(stackTrace: st);
+      rethrow;
+    }
   }
 
   static Future<List<Server>> servers({String? frequencyId}) async {
-    var query =
-        sb.from('mivo_servers').select('id,frequency_id,slug,name,description');
-    if (frequencyId != null && frequencyId.isNotEmpty)
-      query = query.eq('frequency_id', frequencyId);
-    final rows = await query
-        .eq('is_active', true)
-        .order('created_at', ascending: false)
-        .limit(100);
-    final result = <Server>[];
-    for (final raw in rows) {
-      final row = Map<String, dynamic>.from(raw);
-      final id = row['id'].toString();
-      final channels = await sb
-          .from('mivo_ptt_channels')
-          .select('id')
-          .eq('server_id', id)
+    try {
+      var query = sb.from('mivo_servers').select(
+          'id,frequency_id,slug,name,description,visibility,is_active,created_at');
+      if (frequencyId != null && frequencyId.isNotEmpty)
+        query = query.eq('frequency_id', frequencyId);
+      final rows = await query
+          .eq('is_active', true)
+          .order('created_at', ascending: false)
           .limit(100);
-      final rooms = await sb
-          .from('voice_rooms')
-          .select('id')
-          .eq('server_id', id)
-          .eq('status', 'open')
-          .limit(100);
-      result.add(
-          Server.fromMap(row, channels: channels.length, rooms: rooms.length));
+      final result = <Server>[];
+      for (final raw in rows) {
+        final row = Map<String, dynamic>.from(raw);
+        final id = row['id'].toString();
+        final counts = await Future.wait([
+          sb
+              .from('mivo_ptt_channels')
+              .select('id')
+              .eq('server_id', id)
+              .eq('status', 'open')
+              .limit(100),
+          sb
+              .from('voice_rooms')
+              .select('id')
+              .eq('server_id', id)
+              .eq('status', 'open')
+              .limit(100),
+        ]);
+        result.add(Server.fromMap(row,
+            channels: (counts[0] as List).length,
+            rooms: (counts[1] as List).length));
+      }
+      return result;
+    } catch (e, st) {
+      debugPrint('Repo.servers failed: $e');
+      debugPrintStack(stackTrace: st);
+      rethrow;
     }
-    return result;
   }
 
   static Future<List<Channel>> channels(String serverId) async {
@@ -105,6 +122,7 @@ class Repo {
         .from('mivo_ptt_channels')
         .select('id,server_id,slug,name,description,status')
         .eq('server_id', serverId)
+        .eq('status', 'open')
         .order('created_at')
         .limit(100);
     final result = <Channel>[];

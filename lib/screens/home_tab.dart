@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../data/sample.dart';
 import '../services/repo.dart';
@@ -48,7 +49,9 @@ class _HomeTabState extends State<HomeTab> {
     } catch (e) {
       if (mounted)
         setState(() {
-          _error = 'Unable to load MIVO data';
+          _error = kDebugMode
+              ? 'تعذر تحميل بيانات MIVO: $e'
+              : 'تعذر الاتصال ببيانات MIVO حاليًا';
           _loading = false;
         });
     }
@@ -167,6 +170,24 @@ class _HomeTabState extends State<HomeTab> {
                                 active: true, color: lime, bars: 6, height: 20)
                           ])),
                 if (live != null) const SizedBox(height: 8),
+                if (_servers.isEmpty)
+                  Tile(
+                      child: Row(children: [
+                    Icon(Icons.cell_tower_outlined, color: p.acc),
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          const Text('لا توجد سيرفرات منشورة بعد',
+                              style: TextStyle(fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 3),
+                          Text('ستظهر القنوات والغرف هنا بعد نشر سيرفر حقيقي.',
+                              style: TextStyle(color: p.mut, fontSize: 11))
+                        ])),
+                    Icon(Icons.info_outline, color: p.mut, size: 19)
+                  ])),
+                if (_servers.isEmpty) const SizedBox(height: 10),
                 Row(children: [
                   Expanded(
                       child: Tile(
