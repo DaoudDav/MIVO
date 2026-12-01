@@ -17,6 +17,8 @@ class _StoreTabState extends State<StoreTab> {
     'character': 'الأفاتارات',
     'hat': 'القبعات',
     'headphones': 'السماعات',
+    'glasses': 'النظارات',
+    'expression': 'التعبيرات',
     'background': 'الخلفيات',
     'frame': 'الإطارات'
   };
@@ -175,6 +177,7 @@ class _StoreTabState extends State<StoreTab> {
     final id = item['id'].toString();
     final owned = _owned.contains(id);
     final category = item['category']?.toString() ?? '';
+    final plusOnly = item['is_plus_only'] == true;
     return Tile(
         pad: EdgeInsets.zero,
         radius: 20,
@@ -197,33 +200,33 @@ class _StoreTabState extends State<StoreTab> {
                                       skin: 0,
                                       tee: 5,
                                       width: 86)
-                                  : Icon(
-                                      category == 'headphones'
-                                          ? Icons.headphones
-                                          : category == 'background'
-                                              ? Icons.landscape
-                                              : category == 'frame'
-                                                  ? Icons.crop_square
-                                                  : Icons.checkroom,
-                                      size: 48,
-                                      color: p.ink)))),
+                                  : Icon(_iconFor(category),
+                                      size: 48, color: p.ink)))),
                   Padding(
                       padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('${item['name'] ?? 'عنصر'}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700)),
+                            Row(children: [
+                              Expanded(
+                                  child: Text('${item['name'] ?? 'عنصر'}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w700))),
+                              if (plusOnly)
+                                const Icon(Icons.workspace_premium,
+                                    size: 16, color: Color(0xFFF5B301))
+                            ]),
                             const SizedBox(height: 6),
                             Row(children: [
                               Expanded(
                                   child: Text(
                                       owned
                                           ? 'مملوك'
-                                          : '${item['price'] ?? 0} عملة',
+                                          : plusOnly
+                                              ? 'MIVO Plus'
+                                              : '${item['price'] ?? 0} عملة',
                                       style: TextStyle(
                                           color: owned ? emerald : p.acc,
                                           fontSize: 12,
@@ -238,6 +241,16 @@ class _StoreTabState extends State<StoreTab> {
                           ]))
                 ])));
   }
+
+  IconData _iconFor(String category) => switch (category) {
+        'headphones' => Icons.headphones,
+        'background' => Icons.landscape,
+        'frame' => Icons.crop_square,
+        'glasses' => Icons.visibility,
+        'expression' => Icons.emoji_emotions_outlined,
+        'hat' => Icons.emoji_people_outlined,
+        _ => Icons.checkroom,
+      };
 
   void _showDetails(Map<String, dynamic> item) {
     final owned = _owned.contains(item['id'].toString());

@@ -241,6 +241,53 @@ class Repo {
     await sb.rpc('mivo_purchase_avatar_item', params: {'p_item_id': itemId});
   }
 
+  static Future<Map<String, dynamic>> profileStats() async {
+    final result = await sb.rpc('mivo_profile_stats', params: {'p_user': myId});
+    return Map<String, dynamic>.from(result as Map);
+  }
+
+  static Future<List<Map<String, dynamic>>> avatarEquipment() async {
+    final rows = await sb
+        .from('avatar_equipment')
+        .select('category,item_id')
+        .eq('user_id', myId)
+        .limit(20);
+    return [for (final row in rows) Map<String, dynamic>.from(row)];
+  }
+
+  static Future<void> joinServer(String serverId) async {
+    await sb.rpc('mivo_join_server', params: {'p_server_id': serverId});
+  }
+
+  static Future<void> joinChannel(String channelId) async {
+    await sb.rpc('mivo_join_ptt_channel', params: {'p_channel_id': channelId});
+  }
+
+  static Future<void> joinVoiceRoom(String roomId) async {
+    await sb.rpc('mivo_join_voice_room', params: {'p_room_id': roomId});
+  }
+
+  static Future<void> leaveVoiceRoom(String roomId) async {
+    await sb.rpc('mivo_leave_voice_room', params: {'p_room_id': roomId});
+  }
+
+  static Future<VoiceRoomInfo> createVoiceRoom({
+    required String title,
+    String description = '',
+    String visibility = 'public',
+    String language = 'ar',
+    int capacity = 20,
+  }) async {
+    final row = await sb.rpc('mivo_create_voice_room', params: {
+      'p_title': title,
+      'p_description': description,
+      'p_visibility': visibility,
+      'p_language': language,
+      'p_capacity': capacity,
+    });
+    return VoiceRoomInfo.fromMap(Map<String, dynamic>.from(row as Map));
+  }
+
   static Future<Map<String, dynamic>> liveKitToken(String room) async {
     final user = sb.auth.currentUser!;
     final name = (user.userMetadata?['display_name'] ??

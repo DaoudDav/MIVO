@@ -12,7 +12,7 @@ class ProfileTab extends StatefulWidget {
 }
 
 class _ProfileTabState extends State<ProfileTab> {
-  Map<String, dynamic>? _profile, _wallet;
+  Map<String, dynamic>? _profile, _wallet, _stats;
   bool _loading = true;
   @override
   void initState() {
@@ -22,11 +22,17 @@ class _ProfileTabState extends State<ProfileTab> {
 
   Future<void> _load() async {
     try {
-      final result = await Future.wait([Repo.myProfile(), Repo.wallet()]);
+      final profile = await Repo.myProfile();
+      final wallet = await Repo.wallet();
+      Map<String, dynamic> stats = {};
+      try {
+        stats = await Repo.profileStats();
+      } catch (_) {}
       if (mounted)
         setState(() {
-          _profile = result[0] as Map<String, dynamic>;
-          _wallet = result[1];
+          _profile = profile;
+          _wallet = wallet;
+          _stats = stats;
           _loading = false;
         });
     } catch (_) {
@@ -121,9 +127,11 @@ class _ProfileTabState extends State<ProfileTab> {
                   ])),
               const SizedBox(height: 9),
               Row(children: [
-                _stat(p, Icons.mic, 'الغرف', '—'),
-                _stat(p, Icons.people_alt_outlined, 'الأصدقاء', '—'),
-                _stat(p, Icons.timer_outlined, 'وقت التحدث', '—')
+                _stat(p, Icons.mic, 'الغرف', _statValue('rooms')),
+                _stat(p, Icons.people_alt_outlined, 'الأصدقاء',
+                    _statValue('friends')),
+                _stat(p, Icons.timer_outlined, 'وقت التحدث',
+                    _statValue('speaking_seconds'))
               ]),
               const SizedBox(height: 9),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -244,6 +252,12 @@ class _ProfileTabState extends State<ProfileTab> {
                     const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             Text(label, style: TextStyle(fontSize: 10, color: p.mut))
           ])));
+
+  String _statValue(String key) {
+    final value = _stats?[key] ?? _stats?['${key}_count'];
+    return value == null ? '—' : value.toString();
+  }
+
   Widget _sectionTitle(String text, IconData icon, Pal p) => Padding(
       padding: const EdgeInsets.all(13),
       child: Row(children: [

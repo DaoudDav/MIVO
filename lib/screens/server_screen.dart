@@ -76,9 +76,20 @@ class _ServerScreenState extends State<ServerScreen> {
           Padding(
               padding: const EdgeInsetsDirectional.only(end: 12),
               child: Center(
-                  child: GoButton(joined ? 'Joined' : 'Join',
-                      ink: joined,
-                      onTap: () => s.toggleJoin(widget.server.id))))
+                  child: GoButton(joined ? 'Joined' : 'Join', ink: joined,
+                      onTap: () async {
+                try {
+                  if (!joined) {
+                    await Repo.joinServer(widget.server.id);
+                    s.toggleJoin(widget.server.id);
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('تعذر الانضمام للسيرفر: $e')));
+                  }
+                }
+              })))
         ]),
         body: RefreshIndicator(
             onRefresh: _load,
@@ -135,11 +146,25 @@ class _ServerScreenState extends State<ServerScreen> {
                           child: Tile(
                               radius: 18,
                               pad: const EdgeInsets.all(10),
-                              onTap: () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                      builder: (_) => ChannelScreen(
-                                          server: widget.server, channel: c))),
+                              onTap: () async {
+                                try {
+                                  await Repo.joinChannel(c.id);
+                                  if (!context.mounted) return;
+                                  await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                          builder: (_) => ChannelScreen(
+                                              server: widget.server,
+                                              channel: c)));
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                            content: Text(
+                                                'تعذر الانضمام للقناة: $e')));
+                                  }
+                                }
+                              },
                               child: Row(children: [
                                 Container(
                                     width: 36,
@@ -177,11 +202,24 @@ class _ServerScreenState extends State<ServerScreen> {
                           child: Tile(
                               radius: 18,
                               pad: const EdgeInsets.all(10),
-                              onTap: () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                      builder: (_) => VoiceRoomScreen(
-                                          server: widget.server, room: r))),
+                              onTap: () async {
+                                try {
+                                  await Repo.joinVoiceRoom(r.id);
+                                  if (!context.mounted) return;
+                                  await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                          builder: (_) => VoiceRoomScreen(
+                                              server: widget.server, room: r)));
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                            content: Text(
+                                                'تعذر الانضمام للغرفة: $e')));
+                                  }
+                                }
+                              },
                               child: Row(children: [
                                 Container(
                                     width: 36,
