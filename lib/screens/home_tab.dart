@@ -313,7 +313,7 @@ class _HomeTabState extends State<HomeTab> {
     final title = TextEditingController();
     final description = TextEditingController();
     var capacity = 20;
-    final result = await showDialog<bool>(
+    final result = await showDialog<(String, String, int)?>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
             builder: (context, setDialogState) => AlertDialog(
@@ -345,37 +345,35 @@ class _HomeTabState extends State<HomeTab> {
                     ])),
                     actions: [
                       TextButton(
-                          onPressed: () => Navigator.pop(dialogContext, false),
+                          onPressed: () => Navigator.pop(dialogContext),
                           child: const Text('إلغاء')),
                       FilledButton(
-                          onPressed: () async {
-                            if (title.text.trim().length < 1) return;
-                            Navigator.pop(dialogContext, true);
-                            try {
-                              await Repo.createVoiceRoom(
-                                  title: title.text.trim(),
-                                  description: description.text.trim(),
-                                  capacity: capacity);
-                              if (!mounted) return;
-                              await _load();
-                              if (!mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                      content: Text('تم إنشاء الغرفة بنجاح')));
-                            } catch (e) {
-                              debugPrint('Create room failed: $e');
-                              if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                        content: Text('تعذر إنشاء الغرفة')));
-                              }
-                            }
+                          onPressed: () {
+                            final roomTitle = title.text.trim();
+                            if (roomTitle.isEmpty) return;
+                            Navigator.pop(dialogContext,
+                                (roomTitle, description.text.trim(), capacity));
                           },
                           child: const Text('إنشاء'))
                     ])));
     title.dispose();
     description.dispose();
-    if (result == false) return;
+    if (result == null || !mounted) return;
+    try {
+      await Repo.createVoiceRoom(
+          title: result.$1, description: result.$2, capacity: result.$3);
+      if (!mounted) return;
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(this.context)
+          .showSnackBar(const SnackBar(content: Text('تم إنشاء الغرفة بنجاح')));
+    } catch (e) {
+      debugPrint('Create room failed: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(this.context)
+            .showSnackBar(const SnackBar(content: Text('تعذر إنشاء الغرفة')));
+      }
+    }
   }
 
   Future<void> _openRoom(VoiceRoomInfo room) async {
