@@ -15,7 +15,14 @@ class AppState extends ChangeNotifier {
   Set<String> joined = {}, favs = {};
   bool dark = false;
 
-  static const _flagDefaults = {'alerts': true, 'beep': false, 'noise': true, 'invites': true, 'tap': false, 'quiet': false};
+  static const _flagDefaults = {
+    'alerts': true,
+    'beep': false,
+    'noise': true,
+    'invites': true,
+    'tap': false,
+    'quiet': false
+  };
   final Map<String, bool> _flags = {};
 
   Future<void> load() async {
@@ -85,10 +92,20 @@ class AppState extends ChangeNotifier {
     _p.setInt('bg', this.bg);
     _p.setInt('mic', this.mic);
     notifyListeners();
-    unawaited(Repo.saveWardrobe(avatar: this.avatar, skin: this.skin, tee: this.tee, bg: this.bg, mic: this.mic).catchError((_) {}));
+    unawaited(Repo.saveWardrobe(
+            avatar: this.avatar,
+            skin: this.skin,
+            tee: this.tee,
+            bg: this.bg,
+            mic: this.mic)
+        .catchError((_) {}));
   }
 
   /// لون جسم الميكروفون حسب السكن
-  static const micColors = [Color(0xFFFF5A3C), Color(0xFFC9A14A), Color(0xFF4DD0E1), Color(0xFFF5B301)];
+  static const micColors = [
+    Color(0xFFFF5A3C),
+    Color(0xFFC9A14A),
+    Color(0xFF4DD0E1),
+    Color(0xFFF5B301)
+  ];
 }
-

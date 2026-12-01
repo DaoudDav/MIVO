@@ -25,12 +25,14 @@ class VoiceSession extends ChangeNotifier {
 
   Future<void> join() async {
     try {
-      if (!(await Permission.microphone.request()).isGranted) throw 'Microphone permission is required';
+      if (!(await Permission.microphone.request()).isGranted)
+        throw 'Microphone permission is required';
       blocked.addAll(await Repo.blockedIds());
       final t = await Repo.liveKitToken(roomName);
       room.addListener(_refresh);
       await room.connect(t['url'] as String, t['token'] as String);
-      await room.localParticipant?.setMicrophoneEnabled(false); // PTT: يبدأ مكتوم
+      await room.localParticipant
+          ?.setMicrophoneEnabled(false); // PTT: يبدأ مكتوم
       connecting = false;
       _refresh();
     } catch (e) {
@@ -50,7 +52,8 @@ class VoiceSession extends ChangeNotifier {
         if (raw.isNotEmpty) m = jsonDecode(raw) as Map<String, dynamic>;
       } catch (_) {}
       int n(String k) => (m[k] as num?)?.toInt() ?? 0;
-      list.add(Peer(p.identity, p.name.isEmpty ? 'user' : p.name, p.isSpeaking, n('avatar'), n('skin'), n('tee')));
+      list.add(Peer(p.identity, p.name.isEmpty ? 'user' : p.name, p.isSpeaking,
+          n('avatar'), n('skin'), n('tee')));
       _applySilence(p);
     }
     peers = list;

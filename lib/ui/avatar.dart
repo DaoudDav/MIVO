@@ -1,10 +1,35 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-const kAvatarNames = ['Cyclops', 'Fuzzy', 'Spike', 'Jelly', 'Horns', 'Tentacle', 'Toothy', 'Static'];
+const kAvatarNames = [
+  'Cyclops',
+  'Fuzzy',
+  'Spike',
+  'Jelly',
+  'Horns',
+  'Tentacle',
+  'Toothy',
+  'Static'
+];
 const kSkinNames = ['Original', 'Ocean', 'Berry', 'Sunny', 'Mono', 'Gold'];
-const kTeeNames = ['No shirt', 'Coral tee', 'Lime tee', 'Stripes', 'Hotmic tee', 'Egypt flag', 'Pyramids', 'Host crown'];
-const kBgNames = ['Midnight', 'Sunset', 'Lagoon', 'Lilac', 'Graphite', 'Meadow'];
+const kTeeNames = [
+  'No shirt',
+  'Coral tee',
+  'Lime tee',
+  'Stripes',
+  'Hotmic tee',
+  'Egypt flag',
+  'Pyramids',
+  'Host crown'
+];
+const kBgNames = [
+  'Midnight',
+  'Sunset',
+  'Lagoon',
+  'Lilac',
+  'Graphite',
+  'Meadow'
+];
 const kMicNames = ['Classic', 'Vintage', 'Neon', 'Gold'];
 
 const kLockAvatar = {6, 7};
@@ -14,8 +39,14 @@ const kLockBg = {4, 5};
 const kLockMic = {3};
 
 const kTile = [
-  Color(0xFFD8F5E6), Color(0xFFE9E0FF), Color(0xFFFFE3CF), Color(0xFFD9E8FF),
-  Color(0xFFFFD9E3), Color(0xFFD2F1EE), Color(0xFFFFF1C2), Color(0xFFEFE8FF),
+  Color(0xFFD8F5E6),
+  Color(0xFFE9E0FF),
+  Color(0xFFFFE3CF),
+  Color(0xFFD9E8FF),
+  Color(0xFFFFD9E3),
+  Color(0xFFD2F1EE),
+  Color(0xFFFFF1C2),
+  Color(0xFFEFE8FF),
 ];
 
 // ------------------------------------------------------------ سكن الشخصية (تدوير ألوان)
@@ -23,26 +54,40 @@ Color tint(Color c, int skin) {
   if (skin == 0) return c;
   final r = c.red / 255, g = c.green / 255, b = c.blue / 255;
   double cl(double v) => v.clamp(0.0, 1.0);
-  Color mk(double nr, double ng, double nb) =>
-      Color.fromRGBO((cl(nr) * 255).round(), (cl(ng) * 255).round(), (cl(nb) * 255).round(), c.alpha / 255);
+  Color mk(double nr, double ng, double nb) => Color.fromRGBO(
+      (cl(nr) * 255).round(),
+      (cl(ng) * 255).round(),
+      (cl(nb) * 255).round(),
+      c.alpha / 255);
   Color hue(double deg) {
     final rad = deg * math.pi / 180;
     final co = math.cos(rad), si = math.sin(rad);
     return mk(
-      (0.213 + co * 0.787 - si * 0.213) * r + (0.715 - co * 0.715 - si * 0.715) * g + (0.072 - co * 0.072 + si * 0.928) * b,
-      (0.213 - co * 0.213 + si * 0.143) * r + (0.715 + co * 0.285 + si * 0.140) * g + (0.072 - co * 0.072 - si * 0.283) * b,
-      (0.213 - co * 0.213 - si * 0.787) * r + (0.715 - co * 0.715 + si * 0.715) * g + (0.072 + co * 0.928 + si * 0.072) * b,
+      (0.213 + co * 0.787 - si * 0.213) * r +
+          (0.715 - co * 0.715 - si * 0.715) * g +
+          (0.072 - co * 0.072 + si * 0.928) * b,
+      (0.213 - co * 0.213 + si * 0.143) * r +
+          (0.715 + co * 0.285 + si * 0.140) * g +
+          (0.072 - co * 0.072 - si * 0.283) * b,
+      (0.213 - co * 0.213 - si * 0.787) * r +
+          (0.715 - co * 0.715 + si * 0.715) * g +
+          (0.072 + co * 0.928 + si * 0.072) * b,
     );
   }
+
   switch (skin) {
-    case 1: return hue(150);
-    case 2: return hue(290);
-    case 3: return hue(70);
+    case 1:
+      return hue(150);
+    case 2:
+      return hue(290);
+    case 3:
+      return hue(70);
     case 4:
       final l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
       return mk(l, l, l);
     default:
-      return mk(0.393 * r + 0.769 * g + 0.189 * b, 0.349 * r + 0.686 * g + 0.168 * b, 0.272 * r + 0.534 * g + 0.131 * b);
+      return mk(0.393 * r + 0.769 * g + 0.189 * b,
+          0.349 * r + 0.686 * g + 0.168 * b, 0.272 * r + 0.534 * g + 0.131 * b);
   }
 }
 
@@ -54,11 +99,17 @@ Paint _stroke(Color c, double w) => Paint()
   ..strokeWidth = w
   ..strokeCap = StrokeCap.round;
 
-void _circ(Canvas cv, double x, double y, double r, Color c) => cv.drawCircle(Offset(x, y), r, _fill(c));
+void _circ(Canvas cv, double x, double y, double r, Color c) =>
+    cv.drawCircle(Offset(x, y), r, _fill(c));
 void _ov(Canvas cv, double x, double y, double rx, double ry, Color c) =>
-    cv.drawOval(Rect.fromCenter(center: Offset(x, y), width: rx * 2, height: ry * 2), _fill(c));
-void _rr(Canvas cv, double x, double y, double w, double h, double r, Color c) =>
-    cv.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, y, w, h), Radius.circular(r)), _fill(c));
+    cv.drawOval(
+        Rect.fromCenter(center: Offset(x, y), width: rx * 2, height: ry * 2),
+        _fill(c));
+void _rr(
+        Canvas cv, double x, double y, double w, double h, double r, Color c) =>
+    cv.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(x, y, w, h), Radius.circular(r)),
+        _fill(c));
 void _poly(Canvas cv, Color c, List<double> p) {
   final path = Path()..moveTo(p[0], p[1]);
   for (var i = 2; i < p.length; i += 2) {
@@ -68,12 +119,24 @@ void _poly(Canvas cv, Color c, List<double> p) {
   cv.drawPath(path, _fill(c));
 }
 
-void _ln(Canvas cv, Color c, double w, double x1, double y1, double x2, double y2) =>
+void _ln(Canvas cv, Color c, double w, double x1, double y1, double x2,
+        double y2) =>
     cv.drawLine(Offset(x1, y1), Offset(x2, y2), _stroke(c, w));
-void _quad(Canvas cv, Color c, double w, double x0, double y0, double x1, double y1, double x2, double y2) =>
-    cv.drawPath(Path()..moveTo(x0, y0)..quadraticBezierTo(x1, y1, x2, y2), _stroke(c, w));
-void _quadFill(Canvas cv, Color c, double x0, double y0, double x1, double y1, double x2, double y2) =>
-    cv.drawPath(Path()..moveTo(x0, y0)..quadraticBezierTo(x1, y1, x2, y2)..close(), _fill(c));
+void _quad(Canvas cv, Color c, double w, double x0, double y0, double x1,
+        double y1, double x2, double y2) =>
+    cv.drawPath(
+        Path()
+          ..moveTo(x0, y0)
+          ..quadraticBezierTo(x1, y1, x2, y2),
+        _stroke(c, w));
+void _quadFill(Canvas cv, Color c, double x0, double y0, double x1, double y1,
+        double x2, double y2) =>
+    cv.drawPath(
+        Path()
+          ..moveTo(x0, y0)
+          ..quadraticBezierTo(x1, y1, x2, y2)
+          ..close(),
+        _fill(c));
 
 // ------------------------------------------------------------ الوحوش
 void _monster(Canvas cv, int i, Color Function(Color) t) {
@@ -97,7 +160,8 @@ void _monster(Canvas cv, int i, Color Function(Color) t) {
     case 1: // Fuzzy
       for (var n = 0; n < 12; n++) {
         final a = n * math.pi / 6;
-        _circ(cv, 24 + 15.5 * math.cos(a), 26 + 15.5 * math.sin(a), 4.6, c(0x9B7BE8));
+        _circ(cv, 24 + 15.5 * math.cos(a), 26 + 15.5 * math.sin(a), 4.6,
+            c(0x9B7BE8));
       }
       _circ(cv, 24, 26, 15, c(0x9B7BE8));
       eye(18, 24, 4.6, 2.2);
@@ -151,7 +215,12 @@ void _monster(Canvas cv, int i, Color Function(Color) t) {
       _ov(cv, 13, 35, 3.4, 7.5, teal);
       _ov(cv, 24, 38, 3.4, 8, teal);
       _ov(cv, 35, 35, 3.4, 7.5, teal);
-      cv.drawPath(Path()..moveTo(8, 30)..arcTo(const Rect.fromLTRB(8, 15, 40, 45), math.pi, math.pi, false)..close(), _fill(teal));
+      cv.drawPath(
+          Path()
+            ..moveTo(8, 30)
+            ..arcTo(const Rect.fromLTRB(8, 15, 40, 45), math.pi, math.pi, false)
+            ..close(),
+          _fill(teal));
       _ln(cv, teal, 3, 18, 16, 16, 8);
       _ln(cv, teal, 3, 30, 16, 32, 8);
       eye(16, 7, 4.4, 2);
@@ -169,7 +238,8 @@ void _monster(Canvas cv, int i, Color Function(Color) t) {
       _poly(cv, wh, [30, 29.8, 33.5, 29.6, 31.8, 34]);
       break;
     default: // Static
-      _poly(cv, c(0xFFD34D), [11, 18, 15, 7, 19, 15, 24, 4, 28, 15, 33, 7, 37, 18]);
+      _poly(cv, c(0xFFD34D),
+          [11, 18, 15, 7, 19, 15, 24, 4, 28, 15, 33, 7, 37, 18]);
       _circ(cv, 24, 28, 15.5, c(0xC9B6FF));
       _circ(cv, 18, 27, 2.5, ink);
       _circ(cv, 30, 27, 2.5, ink);
@@ -179,7 +249,19 @@ void _monster(Canvas cv, int i, Color Function(Color) t) {
   }
 }
 
-void _quadFillTwo(Canvas cv, Color c, double x0, double y0, double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
+void _quadFillTwo(
+    Canvas cv,
+    Color c,
+    double x0,
+    double y0,
+    double ax,
+    double ay,
+    double bx,
+    double by,
+    double cx,
+    double cy,
+    double dx,
+    double dy) {
   cv.drawPath(
     Path()
       ..moveTo(x0, y0)
@@ -200,7 +282,8 @@ Path _body() => Path()
   ..lineTo(41, 56)
   ..close();
 
-void _neck(Canvas cv) => _quadFill(cv, const Color(0x33000000), 19, 39, 24, 45.5, 29, 39);
+void _neck(Canvas cv) =>
+    _quadFill(cv, const Color(0x33000000), 19, 39, 24, 45.5, 29, 39);
 
 void _eagle(Canvas cv) {
   const gold = Color(0xFFC8A12A);
@@ -239,14 +322,20 @@ void _tee(Canvas cv, int t) {
       body(ink);
       const lime = Color(0xFFD7F25C);
       _rr(cv, 22.4, 43.5, 3.2, 6, 1.6, lime);
-      cv.drawPath(Path()..moveTo(27.2, 48)..arcTo(const Rect.fromLTRB(20.8, 44.8, 27.2, 51.2), 0, math.pi, false), _stroke(lime, 1));
+      cv.drawPath(
+          Path()
+            ..moveTo(27.2, 48)
+            ..arcTo(
+                const Rect.fromLTRB(20.8, 44.8, 27.2, 51.2), 0, math.pi, false),
+          _stroke(lime, 1));
       _ln(cv, lime, 1, 24, 51.2, 24, 53);
       _neck(cv);
       break;
     case 5: // علم مصر كامل على التيشيرت كله: أحمر / أبيض / أسود + النسر
       cv.save();
       cv.clipPath(_body());
-      cv.drawRect(const Rect.fromLTWH(0, 38, 48, 7), _fill(const Color(0xFFCE1126)));
+      cv.drawRect(
+          const Rect.fromLTWH(0, 38, 48, 7), _fill(const Color(0xFFCE1126)));
       cv.drawRect(const Rect.fromLTWH(0, 45, 48, 6), _fill(Colors.white));
       cv.drawRect(const Rect.fromLTWH(0, 51, 48, 6), _fill(Colors.black));
       _eagle(cv);
@@ -263,7 +352,8 @@ void _tee(Canvas cv, int t) {
     default:
       body(ink);
       const gold = Color(0xFFF5B301);
-      _poly(cv, gold, [18, 52, 19, 46, 21.5, 49, 24, 45, 26.5, 49, 29, 46, 30, 52]);
+      _poly(cv, gold,
+          [18, 52, 19, 46, 21.5, 49, 24, 45, 26.5, 49, 29, 46, 30, 52]);
       _rr(cv, 18, 52, 12, 1.6, 0.8, gold);
       _neck(cv);
   }
@@ -283,24 +373,37 @@ class _BustPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BustPainter o) => o.avatar != avatar || o.skin != skin || o.tee != tee;
+  bool shouldRepaint(_BustPainter o) =>
+      o.avatar != avatar || o.skin != skin || o.tee != tee;
 }
 
 /// نص جسم الشخصية: الراس + التيشيرت
 class Bust extends StatelessWidget {
   final int avatar, skin, tee;
   final double width;
-  const Bust({super.key, required this.avatar, required this.skin, required this.tee, required this.width});
+  const Bust(
+      {super.key,
+      required this.avatar,
+      required this.skin,
+      required this.tee,
+      required this.width});
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size(width, width * 56 / 48), painter: _BustPainter(avatar.clamp(0, 7), skin.clamp(0, 5), tee.clamp(0, 7)));
+  Widget build(BuildContext context) => CustomPaint(
+      size: Size(width, width * 56 / 48),
+      painter:
+          _BustPainter(avatar.clamp(0, 7), skin.clamp(0, 5), tee.clamp(0, 7)));
 }
 
 /// مربع بلون فاتح + الشخصية جواه (للغرف وجهات الاتصال)
 class AvatarTile extends StatelessWidget {
   final int avatar, skin, tee;
   final double size;
-  const AvatarTile({super.key, required this.avatar, this.skin = 0, this.tee = 0, this.size = 40});
+  const AvatarTile(
+      {super.key,
+      required this.avatar,
+      this.skin = 0,
+      this.tee = 0,
+      this.size = 40});
   @override
   Widget build(BuildContext context) => Container(
         width: size,
@@ -308,7 +411,9 @@ class AvatarTile extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         alignment: Alignment.topCenter,
         padding: EdgeInsets.only(top: size * 0.08),
-        decoration: BoxDecoration(color: kTile[avatar.clamp(0, 7)], borderRadius: BorderRadius.circular(size * 0.3)),
+        decoration: BoxDecoration(
+            color: kTile[avatar.clamp(0, 7)],
+            borderRadius: BorderRadius.circular(size * 0.3)),
         child: Bust(avatar: avatar, skin: skin, tee: tee, width: size * 0.8),
       );
 }
@@ -346,7 +451,8 @@ class TeeIcon extends StatelessWidget {
   final double width;
   const TeeIcon({super.key, required this.tee, required this.width});
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size(width, width * 19 / 42), painter: _TeePainter(tee));
+  Widget build(BuildContext context) => CustomPaint(
+      size: Size(width, width * 19 / 42), painter: _TeePainter(tee));
 }
 
 class _BgPainter extends CustomPainter {
@@ -371,7 +477,8 @@ class _BgPainter extends CustomPainter {
         }
         break;
       case 1:
-        canvas.drawRect(r, Paint()..shader = grad([0x6E2A22, 0xAE4B2D, 0xE0A15C]));
+        canvas.drawRect(
+            r, Paint()..shader = grad([0x6E2A22, 0xAE4B2D, 0xE0A15C]));
         break;
       case 2:
         canvas.drawRect(r, Paint()..shader = grad([0x12303A, 0x2B7A86]));
@@ -403,5 +510,6 @@ class BgFill extends StatelessWidget {
   final int index;
   const BgFill({super.key, required this.index});
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _BgPainter(index.clamp(0, 5)), child: const SizedBox.expand());
+  Widget build(BuildContext context) => CustomPaint(
+      painter: _BgPainter(index.clamp(0, 5)), child: const SizedBox.expand());
 }

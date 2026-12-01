@@ -4,7 +4,6 @@ import '../data/sample.dart';
 import '../services/voice.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
-import '../ui/avatar.dart';
 import '../ui/widgets.dart';
 
 /// قناة Walkie-Talkie: اضغط على الميكروفون واستمر عشان تتكلم
@@ -41,22 +40,44 @@ class _ChannelScreenState extends State<ChannelScreen> {
         final s = AppState.I;
         return Scaffold(
           appBar: AppBar(
-            title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(widget.channel.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              Text('${widget.server.name} · ${vs.peers.length + 1} here', style: TextStyle(fontSize: 11, color: p.mut)),
+            title:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(widget.channel.name,
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w600)),
+              Text('${widget.server.name} · ${vs.peers.length + 1} here',
+                  style: TextStyle(fontSize: 11, color: p.mut)),
             ]),
-            actions: [if (vs.micOn) const Padding(padding: EdgeInsets.only(right: 14), child: Center(child: OnAirBadge()))],
+            actions: [
+              if (vs.micOn)
+                const Padding(
+                    padding: EdgeInsets.only(right: 14),
+                    child: Center(child: OnAirBadge()))
+            ],
           ),
           body: Column(children: [
             if (vs.connecting) const LinearProgressIndicator(minHeight: 2),
-            if (vs.error != null) Padding(padding: const EdgeInsets.all(16), child: Text(vs.error!, style: const TextStyle(color: Color(0xFFE5484D)))),
+            if (vs.error != null)
+              Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(vs.error!,
+                      style: const TextStyle(color: Color(0xFFE5484D)))),
             SizedBox(
               height: 128,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 children: [
-                  SizedBox(width: 84, child: PeerTile(name: 'You', avatar: s.avatar, skin: s.skin, tee: s.tee, speaking: vs.micOn, avatarSize: 44)),
+                  SizedBox(
+                      width: 84,
+                      child: PeerTile(
+                          name: 'You',
+                          avatar: s.avatar,
+                          skin: s.skin,
+                          tee: s.tee,
+                          speaking: vs.micOn,
+                          avatarSize: 44)),
                   for (final peer in vs.peers)
                     Padding(
                       padding: const EdgeInsets.only(left: 8),
@@ -86,7 +107,9 @@ class _ChannelScreenState extends State<ChannelScreen> {
             ),
             const SizedBox(height: 6),
             Text(vs.micOn ? 'Release to stop' : 'Hold the mic to talk',
-                style: TextStyle(color: vs.micOn ? p.acc : p.mut, fontWeight: FontWeight.w500)),
+                style: TextStyle(
+                    color: vs.micOn ? p.acc : p.mut,
+                    fontWeight: FontWeight.w500)),
             const SizedBox(height: 28),
           ]),
         );

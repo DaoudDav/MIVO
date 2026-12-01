@@ -26,7 +26,11 @@ class _ContactsTabState extends State<ContactsTab> {
   Future<void> _load() async {
     try {
       final r = await Repo.contacts();
-      if (mounted) setState(() { _rows = r; _loading = false; });
+      if (mounted)
+        setState(() {
+          _rows = r;
+          _loading = false;
+        });
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
@@ -41,7 +45,10 @@ class _ContactsTabState extends State<ContactsTab> {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final online = _rows.where((r) => Repo.isOnline((r['profiles'] as Map?)?['last_seen_at'] as String?)).toList();
+    final online = _rows
+        .where((r) =>
+            Repo.isOnline((r['profiles'] as Map?)?['last_seen_at'] as String?))
+        .toList();
     final offline = _rows.where((r) => !online.contains(r)).toList();
 
     Widget row(Map<String, dynamic> r, bool on) {
@@ -57,10 +64,16 @@ class _ContactsTabState extends State<ContactsTab> {
               AvatarTile(avatar: 0, skin: 0, tee: 0, size: 42),
               const SizedBox(width: 10),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${pr['display_name'] ?? pr['username'] ?? 'user'}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text(on ? 'Online' : 'Offline', style: TextStyle(fontSize: 11, color: on ? const Color(0xFF2FBF71) : p.mut)),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${pr['display_name'] ?? pr['username'] ?? 'user'}',
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text(on ? 'Online' : 'Offline',
+                          style: TextStyle(
+                              fontSize: 11,
+                              color: on ? const Color(0xFF2FBF71) : p.mut)),
+                    ]),
               ),
               IconButton(
                 icon: const Icon(Icons.bookmark, color: Color(0xFFF5B301)),
@@ -81,24 +94,37 @@ class _ContactsTabState extends State<ContactsTab> {
       child: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(12), children: [
-          const Padding(padding: EdgeInsets.fromLTRB(3, 4, 3, 10), child: Text('Contacts', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
-          if (_loading) const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator())),
+          const Padding(
+              padding: EdgeInsets.fromLTRB(3, 4, 3, 10),
+              child: Text('Contacts',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
+          if (_loading)
+            const Padding(
+                padding: EdgeInsets.all(30),
+                child: Center(child: CircularProgressIndicator())),
           if (!_loading && _rows.isEmpty)
             Padding(
               padding: const EdgeInsets.all(32),
               child: Column(children: [
                 Icon(Icons.contacts_outlined, size: 48, color: p.mut),
                 const SizedBox(height: 10),
-                const Text('No contacts yet', style: TextStyle(fontWeight: FontWeight.w600)),
-                Text('Add people from inside a channel or voice room.', textAlign: TextAlign.center, style: TextStyle(color: p.mut)),
+                const Text('No contacts yet',
+                    style: TextStyle(fontWeight: FontWeight.w600)),
+                Text('Add people from inside a channel or voice room.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: p.mut)),
               ]),
             ),
           if (online.isNotEmpty) ...[
-            Padding(padding: const EdgeInsets.fromLTRB(2, 0, 2, 8), child: Cap('Online ${online.length}', color: p.mut)),
+            Padding(
+                padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
+                child: Cap('Online ${online.length}', color: p.mut)),
             for (final r in online) row(r, true),
           ],
           if (offline.isNotEmpty) ...[
-            Padding(padding: const EdgeInsets.fromLTRB(2, 8, 2, 8), child: Cap('Offline', color: p.mut)),
+            Padding(
+                padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
+                child: Cap('Offline', color: p.mut)),
             for (final r in offline) row(r, false),
           ],
         ]),

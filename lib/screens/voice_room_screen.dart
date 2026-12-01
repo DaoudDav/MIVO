@@ -40,7 +40,16 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
       builder: (ctx, _) {
         final s = AppState.I;
         final tiles = <Widget>[
-          PeerTile(name: 'You', avatar: s.avatar, skin: s.skin, tee: s.tee, speaking: vs.micOn, muted: !vs.micOn, bg: _bgs[0], avatarSize: 52, sub: vs.micOn ? 'Speaking' : 'Mic off'),
+          PeerTile(
+              name: 'You',
+              avatar: s.avatar,
+              skin: s.skin,
+              tee: s.tee,
+              speaking: vs.micOn,
+              muted: !vs.micOn,
+              bg: _bgs[0],
+              avatarSize: 52,
+              sub: vs.micOn ? 'Speaking' : 'Mic off'),
           for (var i = 0; i < vs.peers.length; i++)
             PeerTile(
               name: vs.peers[i].name,
@@ -57,15 +66,25 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
         ];
         return Scaffold(
           appBar: AppBar(
-            leading: IconButton(icon: const Icon(Icons.keyboard_arrow_down), onPressed: () => Navigator.pop(context)),
-            title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(widget.room.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              Text('Open room · ${vs.peers.length + 1} here', style: TextStyle(fontSize: 11, color: p.mut)),
+            leading: IconButton(
+                icon: const Icon(Icons.keyboard_arrow_down),
+                onPressed: () => Navigator.pop(context)),
+            title:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(widget.room.name,
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w600)),
+              Text('Open room · ${vs.peers.length + 1} here',
+                  style: TextStyle(fontSize: 11, color: p.mut)),
             ]),
           ),
           body: Column(children: [
             if (vs.connecting) const LinearProgressIndicator(minHeight: 2),
-            if (vs.error != null) Padding(padding: const EdgeInsets.all(16), child: Text(vs.error!, style: const TextStyle(color: Color(0xFFE5484D)))),
+            if (vs.error != null)
+              Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(vs.error!,
+                      style: const TextStyle(color: Color(0xFFE5484D)))),
             Expanded(
               child: GridView.count(
                 crossAxisCount: 2,
@@ -86,8 +105,11 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                       onTap: () => vs.setMic(!vs.micOn),
                       child: Container(
                         height: 54,
-                        decoration: BoxDecoration(color: vs.micOn ? p.acc : p.ink, borderRadius: BorderRadius.circular(18)),
-                        child: Icon(vs.micOn ? Icons.mic : Icons.mic_off, color: vs.micOn ? Colors.white : lime),
+                        decoration: BoxDecoration(
+                            color: vs.micOn ? p.acc : p.ink,
+                            borderRadius: BorderRadius.circular(18)),
+                        child: Icon(vs.micOn ? Icons.mic : Icons.mic_off,
+                            color: vs.micOn ? Colors.white : lime),
                       ),
                     ),
                   ),
@@ -95,7 +117,9 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   Expanded(
                     child: Container(
                       height: 54,
-                      decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(18)),
+                      decoration: BoxDecoration(
+                          color: p.card,
+                          borderRadius: BorderRadius.circular(18)),
                       child: Icon(Icons.back_hand_outlined, color: p.tx),
                     ),
                   ),
@@ -106,8 +130,13 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                       child: Container(
                         height: 54,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(color: p.acc, borderRadius: BorderRadius.circular(18)),
-                        child: const Text('Leave', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                        decoration: BoxDecoration(
+                            color: p.acc,
+                            borderRadius: BorderRadius.circular(18)),
+                        child: const Text('Leave',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600)),
                       ),
                     ),
                   ),
