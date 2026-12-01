@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../data/sample.dart';
+import '../services/repo.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../ui/widgets.dart';
@@ -8,216 +9,71 @@ import 'server_screen.dart';
 
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
-  @override
-  State<HomeTab> createState() => _HomeTabState();
+  @override State<HomeTab> createState() => _HomeTabState();
 }
 
 class _HomeTabState extends State<HomeTab> {
   String _q = '';
-  int _tab = 0; // 0 الكل، 1 المنضم، 2 المفضلة
+  int _tab = 0;
+  bool _loading = true;
+  String? _error;
+  List<Freq> _freqs = [];
+  List<Server> _servers = [];
 
-  @override
-  Widget build(BuildContext context) {
+  @override void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final freqs = await Repo.frequencies();
+      final matches = freqs.where((f) => f.code == AppState.I.freq).toList();
+      final selected = matches.isNotEmpty ? matches.first : (freqs.isEmpty ? null : freqs.first);
+      final servers = await Repo.servers(frequencyId: selected?.id);
+      if (!mounted) return;
+      setState(() { _freqs = freqs; _servers = servers; _loading = false; });
+    } catch (e) {
+      if (mounted) setState(() { _error = 'Unable to load MIVO data'; _loading = false; });
+    }
+  }
+
+  @override Widget build(BuildContext context) {
     final p = Pal.of(context);
-    return ListenableBuilder(
-      listenable: AppState.I,
-      builder: (ctx, _) {
-        final s = AppState.I;
-        final f = freqByCode(s.freq);
-        final all = serversFor(s.freq);
-        final totalRooms = all.fold<int>(0, (a, b) => a + b.rooms);
-        final live = all.firstWhere((x) => s.joined.contains(x.id), orElse: () => all.first);
-        var list = all;
-        if (_q.isNotEmpty) list = list.where((x) => x.name.toLowerCase().contains(_q.toLowerCase())).toList();
-        if (_tab == 1) list = list.where((x) => s.joined.contains(x.id)).toList();
-        if (_tab == 2) list = list.where((x) => s.favs.contains(x.id)).toList();
-        final joinedN = all.where((x) => s.joined.contains(x.id)).length;
-        final favN = all.where((x) => s.favs.contains(x.id)).length;
+    final s = AppState.I;
+    final matchingFreqs = _freqs.where((f) => f.code == s.freq).toList();
+    final selected = matchingFreqs.isNotEmpty ? matchingFreqs.first : (_freqs.isEmpty ? null : _freqs.first);
+    var list = _servers.where((x) => _q.isEmpty || x.name.toLowerCase().contains(_q.toLowerCase())).toList();
+    if (_tab == 1) list = list.where((x) => s.joined.contains(x.id)).toList();
+    if (_tab == 2) list = list.where((x) => s.favs.contains(x.id)).toList();
+    final totalRooms = _servers.fold<int>(0, (a, b) => a + b.rooms);
+    final liveServers = _servers.where((x) => x.rooms > 0).toList();
+    final live = liveServers.isEmpty ? null : liveServers.first;
 
-        Widget chip(String t, int i) => GestureDetector(
-              onTap: () => setState(() => _tab = i),
-              child: Container(
-                margin: const EdgeInsets.only(right: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(color: _tab == i ? p.ink : p.card, borderRadius: BorderRadius.circular(16)),
-                child: Text(t, style: TextStyle(fontSize: 12, color: _tab == i ? p.onInk : p.mut)),
-              ),
-            );
+    Widget chip(String text, int i) => GestureDetector(onTap: () => setState(() => _tab = i), child: Container(margin: const EdgeInsets.only(right: 6), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), decoration: BoxDecoration(color: _tab == i ? p.ink : p.card, borderRadius: BorderRadius.circular(16)), child: Text(text, style: TextStyle(fontSize: 12, color: _tab == i ? p.onInk : p.mut))));
 
-        return SafeArea(
-          bottom: false,
-          child: ListView(padding: const EdgeInsets.all(12), children: [
-            // شريط البحث + أيقونة الترددات
-            Row(children: [
-              Expanded(
-                child: TextField(
-                  onChanged: (v) => setState(() => _q = v),
-                  decoration: InputDecoration(
-                    hintText: 'Search servers',
-                    prefixIcon: Icon(Icons.search, color: p.mut),
-                    filled: true,
-                    fillColor: p.field,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Tooltip(
-                message: 'Frequencies',
-                child: GestureDetector(
-                  onTap: () => showFrequencies(ctx),
-                  child: Stack(clipBehavior: Clip.none, children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(color: p.ink, borderRadius: BorderRadius.circular(15)),
-                      child: const Icon(Icons.cell_tower, color: lime, size: 22),
-                    ),
-                    Positioned(
-                      top: -3,
-                      right: -3,
-                      child: Container(
-                        width: 11,
-                        height: 11,
-                        decoration: BoxDecoration(color: p.acc, shape: BoxShape.circle, border: Border.all(color: p.bg, width: 2)),
-                      ),
-                    ),
-                  ]),
-                ),
-              ),
-            ]),
-            const SizedBox(height: 10),
-            GestureDetector(
-              onTap: () => showFrequencies(ctx),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                  decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(20)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text(f.flag, style: const TextStyle(fontSize: 14)),
-                    const SizedBox(width: 6),
-                    Text(f.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                    const SizedBox(width: 6),
-                    Text('frequency', style: TextStyle(fontSize: 12, color: p.mut)),
-                  ]),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Tile(
-              bg: p.ink,
-              fg: p.onInk,
-              onTap: () => Navigator.push(ctx, MaterialPageRoute(builder: (_) => ServerScreen(server: live))),
-              child: SizedBox(
-                width: double.infinity,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Cap('Live now'),
-                  const SizedBox(height: 4),
-                  Text(live.name, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 2),
-                  Text('${live.rooms} voice rooms · ${live.online} online', style: TextStyle(fontSize: 11, color: p.onInk.withOpacity(0.7))),
-                  const SizedBox(height: 8),
-                  LevelBars(active: true, color: lime, bars: 6, height: 20),
-                ]),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(children: [
-              Expanded(
-                child: Tile(bg: lime, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Cap('Favorites'),
-                  const SizedBox(height: 4),
-                  Text('$favN', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
-                  const Text('servers', style: TextStyle(fontSize: 11)),
-                ])),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Tile(bg: lilac, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Cap('Voice rooms'),
-                  const SizedBox(height: 4),
-                  Text('$totalRooms', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
-                  const Text('live now', style: TextStyle(fontSize: 11)),
-                ])),
-              ),
-            ]),
-            const SizedBox(height: 12),
-            Row(children: [chip('All', 0), chip('Joined $joinedN', 1), chip('Favorites $favN', 2)]),
-            const SizedBox(height: 10),
-            if (list.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(28),
-                child: Center(child: Text(_tab == 1 ? 'No joined servers yet' : _tab == 2 ? 'No favorites yet' : 'No servers found', style: TextStyle(color: p.mut))),
-              ),
-            for (final sv in list)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: ServerCard(server: sv),
-              ),
-            const SizedBox(height: 8),
-          ]),
-        );
-      },
-    );
+    return SafeArea(bottom: false, child: RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(12), children: [
+      Row(children: [Expanded(child: TextField(onChanged: (v) => setState(() => _q = v), decoration: InputDecoration(hintText: 'Search servers', prefixIcon: Icon(Icons.search, color: p.mut), filled: true, fillColor: p.field, border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none)))), const SizedBox(width: 8), IconButton.filled(onPressed: () => showFrequencies(context), icon: const Icon(Icons.cell_tower))]),
+      const SizedBox(height: 10),
+      if (_loading) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
+      if (!_loading && _error != null) Tile(onTap: _load, child: Row(children: [Icon(Icons.refresh, color: p.acc), const SizedBox(width: 8), Expanded(child: Text(_error!))])),
+      if (!_loading && _error == null) ...[
+        if (selected != null) GestureDetector(onTap: () => showFrequencies(context), child: Align(alignment: AlignmentDirectional.centerStart, child: Tile(pad: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), radius: 18, child: Row(mainAxisSize: MainAxisSize.min, children: [Text(selected.flag), const SizedBox(width: 6), Text(selected.name, style: const TextStyle(fontWeight: FontWeight.w600)), const SizedBox(width: 5), Text('frequency', style: TextStyle(color: p.mut))])))),
+        const SizedBox(height: 10),
+        if (live != null) Tile(bg: p.ink, fg: p.onInk, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ServerScreen(server: live))), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Cap('Live now'), const SizedBox(height: 5), Text(live.name, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w600)), Text('${live.rooms} voice rooms', style: TextStyle(fontSize: 11, color: p.onInk.withOpacity(.7))), const SizedBox(height: 8), const LevelBars(active: true, color: lime, bars: 6, height: 20)])),
+        if (live != null) const SizedBox(height: 8),
+        Row(children: [Expanded(child: Tile(bg: lime, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Cap('Favorites'), const SizedBox(height: 4), Text('${s.favs.length}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)), const Text('servers', style: TextStyle(fontSize: 11))]))), const SizedBox(width: 8), Expanded(child: Tile(bg: lilac, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Cap('Voice rooms'), const SizedBox(height: 4), Text('$totalRooms', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)), const Text('open now', style: TextStyle(fontSize: 11))]))) ]),
+        const SizedBox(height: 12), Row(children: [chip('All', 0), chip('Joined ${s.joined.length}', 1), chip('Favorites ${s.favs.length}', 2)]), const SizedBox(height: 10),
+        if (list.isEmpty) Padding(padding: const EdgeInsets.all(30), child: Center(child: Text(_tab == 1 ? 'No joined servers yet' : _tab == 2 ? 'No favorites yet' : 'No servers found', style: TextStyle(color: p.mut)))),
+        for (final server in list) Padding(padding: const EdgeInsets.only(bottom: 8), child: ServerCard(server: server)),
+      ],
+    ])));
   }
 }
 
 class ServerCard extends StatelessWidget {
   final Server server;
   const ServerCard({super.key, required this.server});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    final s = AppState.I;
-    final joined = s.joined.contains(server.id);
-    final fav = s.favs.contains(server.id);
-    Widget meta(IconData i, String t) => Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(i, size: 12, color: p.mut), const SizedBox(width: 2), Text(t, style: TextStyle(fontSize: 10, color: p.mut))]),
-        );
-    return Tile(
-      radius: 20,
-      pad: const EdgeInsets.all(10),
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ServerScreen(server: server))),
-      child: Row(children: [
-        Container(
-          width: 38,
-          height: 38,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: server.color, borderRadius: BorderRadius.circular(12)),
-          child: Text(server.letter, style: const TextStyle(color: inkC, fontWeight: FontWeight.w600, fontSize: 15)),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(server.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 3),
-            Wrap(children: [
-              meta(Icons.circle, '${server.online} online'),
-              meta(Icons.settings_input_antenna, '${server.channels}'),
-              meta(Icons.mic, '${server.rooms}'),
-            ]),
-          ]),
-        ),
-        GestureDetector(
-          onTap: () => s.toggleFav(server.id),
-          child: Padding(
-            padding: const EdgeInsets.all(6),
-            child: Icon(fav ? Icons.star : Icons.star_border, size: 20, color: fav ? const Color(0xFFF5B301) : p.mut),
-          ),
-        ),
-        GoButton(
-          joined ? 'Open' : 'Join',
-          ink: joined,
-          onTap: () {
-            if (!joined) s.toggleJoin(server.id);
-            Navigator.push(context, MaterialPageRoute(builder: (_) => ServerScreen(server: server)));
-          },
-        ),
-      ]),
-    );
+  @override Widget build(BuildContext context) {
+    final p = Pal.of(context); final s = AppState.I; final joined = s.joined.contains(server.id); final fav = s.favs.contains(server.id);
+    return Tile(radius: 20, pad: const EdgeInsets.all(10), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ServerScreen(server: server))), child: Row(children: [Container(width: 38, height: 38, alignment: Alignment.center, decoration: BoxDecoration(color: server.color, borderRadius: BorderRadius.circular(12)), child: Text(server.letter, style: const TextStyle(color: inkC, fontWeight: FontWeight.w600, fontSize: 15))), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(server.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)), const SizedBox(height: 3), Text('${server.channels} channels · ${server.rooms} rooms', style: TextStyle(fontSize: 10, color: p.mut))])), IconButton(onPressed: () => s.toggleFav(server.id), icon: Icon(fav ? Icons.star : Icons.star_border, size: 20, color: fav ? const Color(0xFFF5B301) : p.mut)), GoButton(joined ? 'Open' : 'Join', ink: joined, onTap: () { if (!joined) s.toggleJoin(server.id); Navigator.push(context, MaterialPageRoute(builder: (_) => ServerScreen(server: server))); })]));
   }
 }

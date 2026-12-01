@@ -16,7 +16,7 @@ class VoiceRoomScreen extends StatefulWidget {
 }
 
 class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
-  late final VoiceSession vs = VoiceSession('vr:${widget.room.id}');
+  late final VoiceSession vs = VoiceSession(widget.room.id);
   static const _bgs = [lime, sky, lilac, Color(0xFFFFB020)];
 
   @override

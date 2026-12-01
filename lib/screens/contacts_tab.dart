@@ -41,12 +41,11 @@ class _ContactsTabState extends State<ContactsTab> {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final online = _rows.where((r) => Repo.isOnline((r['profiles'] as Map?)?['last_seen'] as String?)).toList();
+    final online = _rows.where((r) => Repo.isOnline((r['profiles'] as Map?)?['last_seen_at'] as String?)).toList();
     final offline = _rows.where((r) => !online.contains(r)).toList();
 
     Widget row(Map<String, dynamic> r, bool on) {
       final pr = (r['profiles'] as Map?) ?? {};
-      int n(String k) => (pr[k] as num?)?.toInt() ?? 0;
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Opacity(
@@ -55,11 +54,11 @@ class _ContactsTabState extends State<ContactsTab> {
             radius: 18,
             pad: const EdgeInsets.all(9),
             child: Row(children: [
-              AvatarTile(avatar: n('avatar'), skin: n('skin'), tee: n('tee'), size: 42),
+              AvatarTile(avatar: 0, skin: 0, tee: 0, size: 42),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${pr['username'] ?? 'user'}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text('${pr['display_name'] ?? pr['username'] ?? 'user'}', style: const TextStyle(fontWeight: FontWeight.w600)),
                   Text(on ? 'Online' : 'Offline', style: TextStyle(fontSize: 11, color: on ? const Color(0xFF2FBF71) : p.mut)),
                 ]),
               ),

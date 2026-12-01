@@ -19,11 +19,12 @@ class HotmicApp extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: AppState.I,
         builder: (_, __) => MaterialApp(
-          title: 'Hotmic',
+          title: 'MIVO',
           debugShowCheckedModeBanner: false,
           theme: buildTheme(Brightness.light),
           darkTheme: buildTheme(Brightness.dark),
           themeMode: AppState.I.dark ? ThemeMode.dark : ThemeMode.light,
+          builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
           home: StreamBuilder<AuthState>(
             stream: Supabase.instance.client.auth.onAuthStateChange,
             builder: (_, __) => Supabase.instance.client.auth.currentSession == null ? const AuthScreen() : const Shell(),

@@ -1,53 +1,87 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../data/sample.dart';
 
 final sb = Supabase.instance.client;
 
 class Repo {
   static String get myId => sb.auth.currentUser!.id;
 
-  static Future<void> signIn(String email, String password) =>
-      sb.auth.signInWithPassword(email: email, password: password);
-
-  static Future<void> signUp(String email, String password, String username) =>
-      sb.auth.signUp(email: email, password: password, data: {'username': username});
-
+  static Future<void> signIn(String email, String password) => sb.auth.signInWithPassword(email: email, password: password);
+  static Future<void> signUp(String email, String password, String username) => sb.auth.signUp(email: email, password: password, data: {'username': username});
   static Future<void> signOut() => sb.auth.signOut();
 
-  static Future<Map<String, dynamic>> myProfile() async =>
-      await sb.from('profiles').select().eq('id', myId).single();
+  static Future<Map<String, dynamic>> myProfile() async => await sb.from('profiles').select('id,username,display_name,bio,avatar_url,language,theme,last_seen_at').eq('id', myId).single();
 
-  static Future<void> updateUsername(String n) => sb.from('profiles').update({'username': n}).eq('id', myId);
+  static Future<void> updateUsername(String name) => sb.from('profiles').update({'username': name, 'display_name': name}).eq('id', myId);
 
-  static Future<void> saveWardrobe({required int avatar, required int skin, required int tee, required int bg, required int mic}) =>
-      sb.from('profiles').update({'avatar': avatar, 'skin': skin, 'tee': tee, 'bg': bg, 'mic_skin': mic}).eq('id', myId);
+  // Wardrobe columns are optional in the current production schema. Keep local state authoritative
+  // until the dedicated avatar tables are exposed to the client.
+  static Future<void> saveWardrobe({required int avatar, required int skin, required int tee, required int bg, required int mic}) async {}
 
-  static Future<void> heartbeat() =>
-      sb.from('profiles').update({'last_seen': DateTime.now().toUtc().toIso8601String()}).eq('id', myId);
+  static Future<void> heartbeat() => sb.from('profiles').update({'last_seen_at': DateTime.now().toUtc().toIso8601String()}).eq('id', myId);
+
+  static Future<List<Freq>> frequencies() async {
+    final rows = await sb.from('mivo_frequencies').select('id,code,name,native_name,flag_emoji').eq('is_active', true).order('sort_order').limit(100);
+    return [for (final row in rows) Freq.fromMap(Map<String, dynamic>.from(row))];
+  }
+
+  static Future<List<Server>> servers({String? frequencyId}) async {
+    var query = sb.from('mivo_servers').select('id,frequency_id,slug,name,description');
+    if (frequencyId != null && frequencyId.isNotEmpty) query = query.eq('frequency_id', frequencyId);
+    final rows = await query.eq('is_active', true).order('created_at', ascending: false).limit(100);
+    final result = <Server>[];
+    for (final raw in rows) {
+      final row = Map<String, dynamic>.from(raw);
+      final id = row['id'].toString();
+      final channels = await sb.from('mivo_ptt_channels').select('id').eq('server_id', id).limit(100);
+      final rooms = await sb.from('voice_rooms').select('id').eq('server_id', id).eq('status', 'open').limit(100);
+      result.add(Server.fromMap(row, channels: channels.length, rooms: rooms.length));
+    }
+    return result;
+  }
+
+  static Future<List<Channel>> channels(String serverId) async {
+    final rows = await sb.from('mivo_ptt_channels').select('id,server_id,slug,name,description,status').eq('server_id', serverId).order('created_at').limit(100);
+    final result = <Channel>[];
+    for (final raw in rows) {
+      final row = Map<String, dynamic>.from(raw);
+      final members = await sb.from('mivo_ptt_channel_members').select('user_id').eq('channel_id', row['id'].toString()).limit(500);
+      result.add(Channel.fromMap(row, members: members.length));
+    }
+    return result;
+  }
+
+  static Future<List<VoiceRoomInfo>> voiceRooms(String serverId) async {
+    final rows = await sb.from('voice_rooms').select('id,server_id,title,description,visibility,language,capacity,status').eq('server_id', serverId).eq('status', 'open').order('created_at', ascending: false).limit(100);
+    return [for (final row in rows) VoiceRoomInfo.fromMap(Map<String, dynamic>.from(row))];
+  }
+
+  static Future<List<VoiceRoomInfo>> publicVoiceRooms() async {
+    final rows = await sb.from('voice_rooms').select('id,server_id,title,description,visibility,language,capacity,status').eq('status', 'open').order('created_at', ascending: false).limit(100);
+    return [for (final row in rows) VoiceRoomInfo.fromMap(Map<String, dynamic>.from(row))];
+  }
 
   static Future<List<Map<String, dynamic>>> contacts() async {
-    final data = await sb
-        .from('favorites')
-        .select('friend_id, profiles!favorites_friend_id_fkey(username, last_seen, avatar, skin, tee)')
-        .eq('user_id', myId);
-    return List<Map<String, dynamic>>.from(data);
+    final data = await sb.from('favorites').select('friend_id, profiles!favorites_friend_id_fkey(id,username,display_name,last_seen_at,avatar_url)').eq('user_id', myId).limit(200);
+    return [for (final row in data) Map<String, dynamic>.from(row)];
   }
 
   static Future<void> addContact(String id) => sb.from('favorites').upsert({'user_id': myId, 'friend_id': id});
   static Future<void> removeContact(String id) => sb.from('favorites').delete().eq('user_id', myId).eq('friend_id', id);
 
   static Future<Set<String>> blockedIds() async {
-    final data = await sb.from('blocks').select('blocked_id').eq('user_id', myId);
+    final data = await sb.from('blocks').select('blocked_id').eq('user_id', myId).limit(500);
     return {for (final r in data) r['blocked_id'] as String};
   }
 
   static Future<void> block(String id) => sb.from('blocks').upsert({'user_id': myId, 'blocked_id': id});
-
-  static Future<void> report(String reportedId, String reason) =>
-      sb.from('reports').insert({'reporter_id': myId, 'reported_id': reportedId, 'reason': reason});
+  static Future<void> report(String reportedId, String reason) => sb.from('reports').insert({'reporter_id': myId, 'reported_id': reportedId, 'reason': reason});
 
   static Future<Map<String, dynamic>> liveKitToken(String room) async {
-    final r = await sb.functions.invoke('livekit-token', body: {'room': room});
-    return Map<String, dynamic>.from(r.data as Map);
+    final user = sb.auth.currentUser!;
+    final name = (user.userMetadata?['display_name'] ?? user.userMetadata?['username'] ?? user.email ?? user.id).toString();
+    final response = await sb.functions.invoke('livekit-token', body: {'room': room, 'identity': user.id, 'name': name});
+    return Map<String, dynamic>.from(response.data as Map);
   }
 
   static bool isOnline(String? lastSeen) {

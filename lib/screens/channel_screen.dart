@@ -17,7 +17,7 @@ class ChannelScreen extends StatefulWidget {
 }
 
 class _ChannelScreenState extends State<ChannelScreen> {
-  late final VoiceSession vs = VoiceSession('ch:${widget.channel.id}');
+  late final VoiceSession vs = VoiceSession(widget.channel.id);
 
   @override
   void initState() {
