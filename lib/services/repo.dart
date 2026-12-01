@@ -6,6 +6,26 @@ final sb = Supabase.instance.client;
 class Repo {
   static String get myId => sb.auth.currentUser!.id;
 
+  static const authRedirectUrl = 'io.supabase.mivo://login-callback';
+
+  static Future<bool> signInWithGoogle() => sb.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: authRedirectUrl,
+        authScreenLaunchMode: LaunchMode.externalApplication,
+      );
+
+  static Future<void> sendEmailOtp(String email, {String? username}) =>
+      sb.auth.signInWithOtp(
+        email: email,
+        shouldCreateUser: true,
+        data: username == null || username.isEmpty
+            ? null
+            : {'username': username},
+      );
+
+  static Future<void> verifyEmailOtp(String email, String token) =>
+      sb.auth.verifyOTP(email: email, token: token, type: OtpType.email);
+
   static Future<void> signIn(String email, String password) =>
       sb.auth.signInWithPassword(email: email, password: password);
   static Future<void> signUp(String email, String password, String username) =>
