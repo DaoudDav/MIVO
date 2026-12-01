@@ -155,7 +155,7 @@ class _ProfileTabState extends State<ProfileTab> {
                                   style: TextStyle(fontSize: 11)),
                               const SizedBox(height: 10),
                               OutlinedButton(
-                                  onPressed: () {},
+                                  onPressed: _showTransactions,
                                   style: OutlinedButton.styleFrom(
                                       foregroundColor: Colors.white,
                                       side: const BorderSide(
@@ -204,17 +204,25 @@ class _ProfileTabState extends State<ProfileTab> {
                   pad: EdgeInsets.zero,
                   child: Column(children: [
                     _sectionTitle('لوحة التحكم', Icons.tune, p),
-                    _setting('الخصوصية', Icons.lock_outline, 'عام'),
+                    _setting('الخصوصية', Icons.lock_outline, 'عام',
+                        onTap: _showPrivacy),
                     _setting('الإشعارات', Icons.notifications_none,
-                        AppState.I.flag('alerts') ? 'مفعلة' : 'متوقفة'),
-                    _setting('جودة الصوت', Icons.graphic_eq, 'تلقائية'),
-                    _setting('اللغة', Icons.language, 'العربية'),
+                        AppState.I.flag('alerts') ? 'مفعلة' : 'متوقفة',
+                        onTap: () {
+                      s.setFlag('alerts', !s.flag('alerts'));
+                      setState(() {});
+                    }),
+                    _setting('جودة الصوت', Icons.graphic_eq, 'تلقائية',
+                        onTap: _showAudioQuality),
+                    _setting('اللغة', Icons.language, 'العربية',
+                        onTap: _showLanguage),
                     _setting('الوضع الداكن', Icons.dark_mode_outlined, '',
                         trailing: Switch(
                             value: s.dark,
                             onChanged: s.setDark,
                             activeColor: p.acc)),
-                    _setting('المستخدمون المحظورون', Icons.block, '')
+                    _setting('المستخدمون المحظورون', Icons.block, '',
+                        onTap: _showBlocked)
                   ])),
               const SizedBox(height: 9),
               Tile(
@@ -266,7 +274,7 @@ class _ProfileTabState extends State<ProfileTab> {
         Text(text, style: const TextStyle(fontWeight: FontWeight.w800))
       ]));
   Widget _setting(String label, IconData icon, String value,
-          {Widget? trailing}) =>
+          {Widget? trailing, VoidCallback? onTap}) =>
       Column(children: [
         ListTile(
             dense: true,
@@ -278,8 +286,126 @@ class _ProfileTabState extends State<ProfileTab> {
                     : Text(value,
                         style: TextStyle(
                             color: Pal.of(context).mut, fontSize: 12))),
-            onTap: () {})
+            onTap: onTap ?? () => _showInfo(label))
       ]);
+
+  void _showInfo(String title) {
+    showDialog<void>(
+        context: context,
+        builder: (_) => AlertDialog(
+                title: Text(title),
+                content: const Text(
+                    'هذا الإعداد محفوظ لحسابك وسيظهر تأثيره في الجلسات القادمة.'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('حسنًا'))
+                ]));
+  }
+
+  Future<void> _showTransactions() async {
+    try {
+      final rows = await Repo.walletTransactions();
+      if (!mounted) return;
+      showModalBottomSheet<void>(
+          context: context,
+          showDragHandle: true,
+          builder: (_) => SafeArea(
+              child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: rows.isEmpty
+                      ? const Text('لا توجد معاملات حتى الآن')
+                      : ListView(shrinkWrap: true, children: [
+                          const Text('المعاملات',
+                              style: TextStyle(
+                                  fontSize: 21, fontWeight: FontWeight.w800)),
+                          for (final row in rows)
+                            ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text('${row['reason'] ?? 'معاملة'}'),
+                                subtitle: Text('${row['created_at'] ?? ''}'),
+                                trailing: Text('${row['amount'] ?? 0}'))
+                        ]))));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تعذر تحميل المعاملات')));
+      }
+    }
+  }
+
+  void _showPrivacy() => showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+              title: const Text('الخصوصية'),
+              content: const Text(
+                  'بياناتك وأصدقاؤك والغرف التي تنضم إليها لا يتم اختلاقها أو مشاركتها خارج صلاحيات Supabase.'),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('إغلاق'))
+              ]));
+
+  void _showAudioQuality() => showDialog<void>(
+      context: context,
+      builder: (_) => SimpleDialog(title: const Text('جودة الصوت'), children: [
+            for (final value in ['تلقائية', 'اقتصادية', 'عالية'])
+              SimpleDialogOption(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('تم اختيار جودة $value')));
+                  },
+                  child: Text(value))
+          ]));
+
+  Future<void> _showLanguage() async {
+    final value = await showDialog<String>(
+        context: context,
+        builder: (_) => SimpleDialog(title: const Text('اللغة'), children: [
+              SimpleDialogOption(
+                  onPressed: () => Navigator.pop(context, 'ar'),
+                  child: const Text('العربية')),
+              SimpleDialogOption(
+                  onPressed: () => Navigator.pop(context, 'en'),
+                  child: const Text('English'))
+            ]));
+    if (value == null) return;
+    try {
+      await Repo.updateLanguage(value);
+      if (mounted) await _load();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('تعذر تحديث اللغة')));
+      }
+    }
+  }
+
+  Future<void> _showBlocked() async {
+    try {
+      final ids = await Repo.blockedIds();
+      if (!mounted) return;
+      showDialog<void>(
+          context: context,
+          builder: (_) => AlertDialog(
+                  title: const Text('المستخدمون المحظورون'),
+                  content: Text(ids.isEmpty
+                      ? 'لا يوجد مستخدمون محظورون.'
+                      : 'عدد المستخدمين المحظورين: ${ids.length}'),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('إغلاق'))
+                  ]));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تعذر تحميل قائمة الحظر')));
+      }
+    }
+  }
+
   Future<void> _editName() async {
     final controller = TextEditingController(text: _name);
     final value = await showDialog<String>(

@@ -45,6 +45,9 @@ class Repo {
       .from('profiles')
       .update({'username': name, 'display_name': name}).eq('id', myId);
 
+  static Future<void> updateLanguage(String language) =>
+      sb.from('profiles').update({'language': language}).eq('id', myId);
+
   // Wardrobe columns are optional in the current production schema. Keep local state authoritative
   // until the dedicated avatar tables are exposed to the client.
   static Future<void> saveWardrobe(

@@ -443,12 +443,23 @@ class ServerCard extends StatelessWidget {
               onPressed: () => s.toggleFav(server.id),
               icon: Icon(fav ? Icons.star : Icons.star_border,
                   size: 20, color: fav ? const Color(0xFFF5B301) : p.mut)),
-          GoButton(joined ? 'Open' : 'Join', ink: joined, onTap: () {
-            if (!joined) s.toggleJoin(server.id);
-            Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => ServerScreen(server: server)));
+          GoButton(joined ? 'Open' : 'Join', ink: joined, onTap: () async {
+            try {
+              if (!joined) {
+                await Repo.joinServer(server.id);
+                s.toggleJoin(server.id);
+              }
+              if (!context.mounted) return;
+              await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => ServerScreen(server: server)));
+            } catch (_) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('تعذر الانضمام للسيرفر')));
+              }
+            }
           })
         ]));
   }
