@@ -34,7 +34,13 @@ class _HomeTabState extends State<HomeTab> {
       _error = null;
     });
     try {
-      final freqs = await Repo.frequencies();
+      List<Freq> freqs = [];
+      try {
+        freqs = await Repo.frequencies();
+      } catch (e, st) {
+        debugPrint('Home frequency load failed; continuing without filter: $e');
+        debugPrintStack(stackTrace: st);
+      }
       final matches = freqs.where((f) => f.code == AppState.I.freq).toList();
       final selected = matches.isNotEmpty
           ? matches.first
