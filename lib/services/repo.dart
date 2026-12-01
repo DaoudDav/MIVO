@@ -77,6 +77,32 @@ class Repo {
   static Future<void> block(String id) => sb.from('blocks').upsert({'user_id': myId, 'blocked_id': id});
   static Future<void> report(String reportedId, String reason) => sb.from('reports').insert({'reporter_id': myId, 'reported_id': reportedId, 'reason': reason});
 
+  static Future<List<Map<String, dynamic>>> storeItems({String? category}) async {
+    var query = sb.from('avatar_items').select('id,name,category,asset_key,price,active,is_plus_only').eq('active', true);
+    if (category != null && category.isNotEmpty) query = query.eq('category', category);
+    final rows = await query.order('price').limit(200);
+    return [for (final row in rows) Map<String, dynamic>.from(row)];
+  }
+
+  static Future<Set<String>> ownedStoreItems() async {
+    final rows = await sb.from('user_avatar_items').select('item_id').eq('user_id', myId).limit(500);
+    return {for (final row in rows) row['item_id'].toString()};
+  }
+
+  static Future<Map<String, dynamic>?> wallet() async {
+    final row = await sb.from('wallets').select('balance,updated_at').eq('user_id', myId).maybeSingle();
+    return row == null ? null : Map<String, dynamic>.from(row);
+  }
+
+  static Future<List<Map<String, dynamic>>> walletTransactions() async {
+    final rows = await sb.from('wallet_transactions').select('id,amount,reason,created_at').eq('user_id', myId).order('created_at', ascending: false).limit(30);
+    return [for (final row in rows) Map<String, dynamic>.from(row)];
+  }
+
+  static Future<void> purchaseStoreItem(String itemId) async {
+    await sb.rpc('mivo_purchase_avatar_item', params: {'p_item_id': itemId});
+  }
+
   static Future<Map<String, dynamic>> liveKitToken(String room) async {
     final user = sb.auth.currentUser!;
     final name = (user.userMetadata?['display_name'] ?? user.userMetadata?['username'] ?? user.email ?? user.id).toString();
