@@ -6,7 +6,7 @@ final sb = Supabase.instance.client;
 class Repo {
   static String get myId => sb.auth.currentUser!.id;
 
-  static const authRedirectUrl = 'io.supabase.mivo://login-callback';
+  static const authRedirectUrl = 'mivo://login-callback';
 
   static Future<bool> signInWithGoogle() => sb.auth.signInWithOAuth(
         OAuthProvider.google,
