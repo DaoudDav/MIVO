@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../data/sample.dart';
+import '../services/repo.dart';
 import '../services/voice.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -28,6 +29,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   @override
   void dispose() {
     unawaited(vs.leave());
+    unawaited(Repo.leaveVoiceRoom(widget.room.id).catchError((_) {}));
     vs.dispose();
     super.dispose();
   }

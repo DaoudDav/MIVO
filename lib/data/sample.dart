@@ -69,10 +69,12 @@ class Channel {
 
 class VoiceRoomInfo {
   final String id, name, description, status;
+  final String? serverId;
   final int capacity, speaking, listening;
   const VoiceRoomInfo(
       {required this.id,
       required this.name,
+      this.serverId,
       this.description = '',
       this.status = '',
       this.capacity = 0,
@@ -82,6 +84,7 @@ class VoiceRoomInfo {
   factory VoiceRoomInfo.fromMap(Map<String, dynamic> row) => VoiceRoomInfo(
         id: row['id'].toString(),
         name: (row['title'] ?? 'Voice room').toString(),
+        serverId: row['server_id']?.toString(),
         description: (row['description'] ?? '').toString(),
         status: (row['status'] ?? '').toString(),
         capacity: (row['capacity'] as num?)?.toInt() ?? 0,

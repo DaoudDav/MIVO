@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../ui/widgets.dart';
 import 'frequencies_sheet.dart';
 import 'server_screen.dart';
+import 'voice_room_screen.dart';
 
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
@@ -21,6 +22,7 @@ class _HomeTabState extends State<HomeTab> {
   String? _error;
   List<Freq> _freqs = [];
   List<Server> _servers = [];
+  List<VoiceRoomInfo> _rooms = [];
 
   @override
   void initState() {
@@ -46,10 +48,18 @@ class _HomeTabState extends State<HomeTab> {
           ? matches.first
           : (freqs.isEmpty ? null : freqs.first);
       final servers = await Repo.servers(frequencyId: selected?.id);
+      List<VoiceRoomInfo> rooms = [];
+      try {
+        rooms = await Repo.publicVoiceRooms();
+      } catch (e, st) {
+        debugPrint('Home public rooms load failed; continuing: $e');
+        debugPrintStack(stackTrace: st);
+      }
       if (!mounted) return;
       setState(() {
         _freqs = freqs;
         _servers = servers;
+        _rooms = rooms;
         _loading = false;
       });
     } catch (e) {
@@ -112,7 +122,12 @@ class _HomeTabState extends State<HomeTab> {
                 const SizedBox(width: 8),
                 IconButton.filled(
                     onPressed: () => showFrequencies(context),
-                    icon: const Icon(Icons.cell_tower))
+                    icon: const Icon(Icons.cell_tower)),
+                const SizedBox(width: 5),
+                IconButton.filled(
+                    tooltip: 'إنشاء غرفة',
+                    onPressed: _showCreateRoom,
+                    icon: const Icon(Icons.add))
               ]),
               const SizedBox(height: 10),
               if (_loading)
@@ -193,6 +208,48 @@ class _HomeTabState extends State<HomeTab> {
                     Icon(Icons.info_outline, color: p.mut, size: 19)
                   ])),
                 if (_servers.isEmpty) const SizedBox(height: 10),
+                if (_rooms.isNotEmpty) ...[
+                  Row(children: [
+                    const Text('الغرف المفتوحة',
+                        style: TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w800)),
+                    const Spacer(),
+                    Text('${_rooms.length} الآن',
+                        style: TextStyle(color: p.mut, fontSize: 11))
+                  ]),
+                  const SizedBox(height: 8),
+                  for (final room in _rooms.take(10))
+                    Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Tile(
+                            onTap: () => _openRoom(room),
+                            child: Row(children: [
+                              Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                      color: lilac,
+                                      borderRadius: BorderRadius.circular(13)),
+                                  child: const Icon(Icons.mic, color: inkC)),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                  child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                    Text(room.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w700)),
+                                    Text('${room.capacity} مقعد · مفتوحة الآن',
+                                        style: TextStyle(
+                                            color: p.mut, fontSize: 11))
+                                  ])),
+                              Icon(Icons.chevron_left, color: p.mut)
+                            ])))
+                ],
+                if (_rooms.isNotEmpty) const SizedBox(height: 4),
                 Row(children: [
                   Expanded(
                       child: Tile(
@@ -250,6 +307,98 @@ class _HomeTabState extends State<HomeTab> {
                       child: ServerCard(server: server)),
               ],
             ])));
+  }
+
+  Future<void> _showCreateRoom() async {
+    final title = TextEditingController();
+    final description = TextEditingController();
+    var capacity = 20;
+    final result = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+            builder: (context, setDialogState) => AlertDialog(
+                    title: const Text('إنشاء غرفة صوتية'),
+                    content: SingleChildScrollView(
+                        child:
+                            Column(mainAxisSize: MainAxisSize.min, children: [
+                      TextField(
+                          controller: title,
+                          autofocus: true,
+                          decoration:
+                              const InputDecoration(labelText: 'اسم الغرفة')),
+                      const SizedBox(height: 10),
+                      TextField(
+                          controller: description,
+                          maxLines: 2,
+                          decoration: const InputDecoration(
+                              labelText: 'الوصف (اختياري)')),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<int>(
+                          value: capacity,
+                          decoration: const InputDecoration(labelText: 'السعة'),
+                          items: [10, 20, 30, 50, 100]
+                              .map((value) => DropdownMenuItem(
+                                  value: value, child: Text('$value مقعد')))
+                              .toList(),
+                          onChanged: (value) => setDialogState(
+                              () => capacity = value ?? capacity))
+                    ])),
+                    actions: [
+                      TextButton(
+                          onPressed: () => Navigator.pop(dialogContext, false),
+                          child: const Text('إلغاء')),
+                      FilledButton(
+                          onPressed: () async {
+                            if (title.text.trim().length < 1) return;
+                            Navigator.pop(dialogContext, true);
+                            try {
+                              await Repo.createVoiceRoom(
+                                  title: title.text.trim(),
+                                  description: description.text.trim(),
+                                  capacity: capacity);
+                              if (!mounted) return;
+                              await _load();
+                              if (!mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                      content: Text('تم إنشاء الغرفة بنجاح')));
+                            } catch (e) {
+                              debugPrint('Create room failed: $e');
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                        content: Text('تعذر إنشاء الغرفة')));
+                              }
+                            }
+                          },
+                          child: const Text('إنشاء'))
+                    ])));
+    title.dispose();
+    description.dispose();
+    if (result == false) return;
+  }
+
+  Future<void> _openRoom(VoiceRoomInfo room) async {
+    final server = Server(
+        id: room.serverId ?? '',
+        freq: '',
+        name: 'MIVO',
+        description: 'غرفة صوتية عامة');
+    try {
+      await Repo.joinVoiceRoom(room.id);
+      if (!mounted) return;
+      await Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (_) => VoiceRoomScreen(server: server, room: room)));
+      await _load();
+    } catch (e) {
+      debugPrint('Open room failed: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تعذر الانضمام للغرفة')));
+      }
+    }
   }
 }
 
