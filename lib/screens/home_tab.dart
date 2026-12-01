@@ -53,11 +53,10 @@ class _HomeTabState extends State<HomeTab> {
         _loading = false;
       });
     } catch (e) {
+      debugPrint('Home server load failed: $e');
       if (mounted)
         setState(() {
-          _error = kDebugMode
-              ? 'تعذر تحميل بيانات MIVO: $e'
-              : 'تعذر الاتصال ببيانات MIVO حاليًا';
+          _error = 'تعذر الاتصال ببيانات MIVO حاليًا. اضغط للتحديث.';
           _loading = false;
         });
     }

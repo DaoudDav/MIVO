@@ -55,11 +55,11 @@ class _StoreTabState extends State<StoreTab> {
         _loading = false;
       });
     } catch (e) {
+      debugPrint('Store load failed: $e');
       if (mounted)
         setState(() {
           _loading = false;
-          _error =
-              kDebugMode ? 'تعذر تحميل المتجر: $e' : 'المتجر غير متاح حاليًا';
+          _error = 'المتجر غير متاح حاليًا. اضغط للتحديث.';
         });
     }
   }

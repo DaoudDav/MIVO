@@ -42,12 +42,11 @@ class _ServerScreenState extends State<ServerScreen> {
           _loading = false;
         });
     } catch (e) {
+      debugPrint('Server load failed: $e');
       if (mounted)
         setState(() {
           _loading = false;
-          _error = kDebugMode
-              ? 'تعذر تحميل القنوات والغرف: $e'
-              : 'تعذر تحميل هذا السيرفر حاليًا';
+          _error = 'تعذر تحميل القنوات والغرف حاليًا. اضغط للتحديث.';
         });
     }
   }
