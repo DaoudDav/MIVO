@@ -86,7 +86,7 @@ class _HomeTabState extends State<HomeTab> {
         .toList();
     if (_tab == 1) list = list.where((x) => s.joined.contains(x.id)).toList();
     if (_tab == 2) list = list.where((x) => s.favs.contains(x.id)).toList();
-    final totalRooms = _servers.fold<int>(0, (a, b) => a + b.rooms);
+    final totalRooms = _rooms.length;
     final liveServers = _servers.where((x) => x.rooms > 0).toList();
     final live = liveServers.isEmpty ? null : liveServers.first;
 
@@ -106,207 +106,273 @@ class _HomeTabState extends State<HomeTab> {
         bottom: false,
         child: RefreshIndicator(
             onRefresh: _load,
-            child: ListView(padding: const EdgeInsets.all(12), children: [
-              Row(children: [
-                Expanded(
-                    child: TextField(
-                        onChanged: (v) => setState(() => _q = v),
-                        decoration: InputDecoration(
-                            hintText: 'Search servers',
-                            prefixIcon: Icon(Icons.search, color: p.mut),
-                            filled: true,
-                            fillColor: p.field,
-                            border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(22),
-                                borderSide: BorderSide.none)))),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                    onPressed: () => showFrequencies(context),
-                    icon: const Icon(Icons.cell_tower)),
-                const SizedBox(width: 5),
-                IconButton.filled(
-                    tooltip: 'إنشاء غرفة',
-                    onPressed: _showCreateRoom,
-                    icon: const Icon(Icons.add))
-              ]),
-              const SizedBox(height: 10),
-              if (_loading)
-                const Padding(
-                    padding: EdgeInsets.all(40),
-                    child: Center(child: CircularProgressIndicator())),
-              if (!_loading && _error != null)
-                Tile(
-                    onTap: _load,
-                    child: Row(children: [
-                      Icon(Icons.refresh, color: p.acc),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(_error!))
-                    ])),
-              if (!_loading && _error == null) ...[
-                if (selected != null)
-                  GestureDetector(
-                      onTap: () => showFrequencies(context),
-                      child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Tile(
-                              pad: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 8),
-                              radius: 18,
-                              child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(selected.flag),
-                                    const SizedBox(width: 6),
-                                    Text(selected.name,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.w600)),
-                                    const SizedBox(width: 5),
-                                    Text('frequency',
-                                        style: TextStyle(color: p.mut))
-                                  ])))),
-                const SizedBox(height: 10),
-                if (live != null)
-                  Tile(
-                      bg: p.ink,
-                      fg: p.onInk,
-                      onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => ServerScreen(server: live))),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Cap('Live now'),
-                            const SizedBox(height: 5),
-                            Text(live.name,
-                                style: const TextStyle(
-                                    fontSize: 21, fontWeight: FontWeight.w600)),
-                            Text('${live.rooms} voice rooms',
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    color: p.onInk.withOpacity(.7))),
-                            const SizedBox(height: 8),
-                            const LevelBars(
-                                active: true, color: lime, bars: 6, height: 20)
-                          ])),
-                if (live != null) const SizedBox(height: 8),
-                if (_servers.isEmpty)
-                  Tile(
-                      child: Row(children: [
-                    Icon(Icons.cell_tower_outlined, color: p.acc),
-                    const SizedBox(width: 10),
+            child: ListView(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 26),
+                children: [
+                  Row(children: [
                     Expanded(
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                          const Text('لا توجد سيرفرات منشورة بعد',
-                              style: TextStyle(fontWeight: FontWeight.w700)),
-                          const SizedBox(height: 3),
-                          Text('ستظهر القنوات والغرف هنا بعد نشر سيرفر حقيقي.',
-                              style: TextStyle(color: p.mut, fontSize: 11))
+                          Text('مساحتك الصوتية',
+                              style: TextStyle(
+                                  color: p.mut,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 2),
+                          Text('أهلاً بك في MIVO',
+                              style: TextStyle(
+                                  color: p.ink,
+                                  fontSize: 27,
+                                  fontWeight: FontWeight.w900))
                         ])),
-                    Icon(Icons.info_outline, color: p.mut, size: 19)
-                  ])),
-                if (_servers.isEmpty) const SizedBox(height: 10),
-                if (_rooms.isNotEmpty) ...[
-                  Row(children: [
-                    const Text('الغرف المفتوحة',
-                        style: TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w800)),
-                    const Spacer(),
-                    Text('${_rooms.length} الآن',
-                        style: TextStyle(color: p.mut, fontSize: 11))
+                    Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                            color: p.ink,
+                            borderRadius: BorderRadius.circular(15)),
+                        child: const Icon(Icons.mic_rounded, color: lime))
                   ]),
-                  const SizedBox(height: 8),
-                  for (final room in _rooms.take(10))
-                    Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Tile(
-                            onTap: () => _openRoom(room),
-                            child: Row(children: [
-                              Container(
-                                  width: 40,
-                                  height: 40,
-                                  decoration: BoxDecoration(
-                                      color: lilac,
-                                      borderRadius: BorderRadius.circular(13)),
-                                  child: const Icon(Icons.mic, color: inkC)),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                  child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                  const SizedBox(height: 14),
+                  Tile(
+                      bg: p.ink,
+                      fg: p.onInk,
+                      child: Row(children: [
+                        Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                                color: lime,
+                                borderRadius: BorderRadius.circular(16)),
+                            child: const Icon(Icons.add_comment_rounded,
+                                color: inkC)),
+                        const SizedBox(width: 12),
+                        Expanded(
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                              const Text('ابدأ غرفة جديدة',
+                                  style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800)),
+                              Text('افتح مساحة للكلام مع مجتمعك',
+                                  style: TextStyle(
+                                      color: p.onInk.withOpacity(.68),
+                                      fontSize: 11))
+                            ])),
+                        GoButton('إنشاء', onTap: _showCreateRoom)
+                      ])),
+                  const SizedBox(height: 14),
+                  Row(children: [
+                    Expanded(
+                        child: TextField(
+                            onChanged: (v) => setState(() => _q = v),
+                            decoration: InputDecoration(
+                                hintText: 'ابحث عن مساحة أو سيرفر',
+                                prefixIcon: Icon(Icons.search, color: p.mut),
+                                filled: true,
+                                fillColor: p.field,
+                                border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(22),
+                                    borderSide: BorderSide.none)))),
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                        onPressed: () => showFrequencies(context),
+                        icon: const Icon(Icons.cell_tower)),
+                    const SizedBox(width: 5),
+                    IconButton.filled(
+                        tooltip: 'إنشاء غرفة',
+                        onPressed: _showCreateRoom,
+                        icon: const Icon(Icons.add))
+                  ]),
+                  const SizedBox(height: 10),
+                  if (_loading)
+                    const Padding(
+                        padding: EdgeInsets.all(40),
+                        child: Center(child: CircularProgressIndicator())),
+                  if (!_loading && _error != null)
+                    Tile(
+                        onTap: _load,
+                        child: Row(children: [
+                          Icon(Icons.refresh, color: p.acc),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(_error!))
+                        ])),
+                  if (!_loading && _error == null) ...[
+                    if (selected != null)
+                      GestureDetector(
+                          onTap: () => showFrequencies(context),
+                          child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Tile(
+                                  pad: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 8),
+                                  radius: 18,
+                                  child: Row(
+                                      mainAxisSize: MainAxisSize.min,
                                       children: [
-                                    Text(room.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                        Text(selected.flag),
+                                        const SizedBox(width: 6),
+                                        Text(selected.name,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w600)),
+                                        const SizedBox(width: 5),
+                                        Text('frequency',
+                                            style: TextStyle(color: p.mut))
+                                      ])))),
+                    const SizedBox(height: 10),
+                    if (live != null)
+                      Tile(
+                          bg: p.ink,
+                          fg: p.onInk,
+                          onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => ServerScreen(server: live))),
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Cap('مباشر الآن'),
+                                const SizedBox(height: 5),
+                                Text(live.name,
+                                    style: const TextStyle(
+                                        fontSize: 21,
+                                        fontWeight: FontWeight.w600)),
+                                Text('${live.rooms} غرف صوتية مفتوحة',
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        color: p.onInk.withOpacity(.7))),
+                                const SizedBox(height: 8),
+                                const LevelBars(
+                                    active: true,
+                                    color: lime,
+                                    bars: 6,
+                                    height: 20)
+                              ])),
+                    if (live != null) const SizedBox(height: 8),
+                    if (_servers.isEmpty)
+                      Tile(
+                          child: Row(children: [
+                        Icon(Icons.cell_tower_outlined, color: p.acc),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                              const Text('لا توجد سيرفرات منشورة بعد',
+                                  style:
+                                      TextStyle(fontWeight: FontWeight.w700)),
+                              const SizedBox(height: 3),
+                              Text(
+                                  'ستظهر القنوات والغرف هنا بعد نشر سيرفر حقيقي.',
+                                  style: TextStyle(color: p.mut, fontSize: 11))
+                            ])),
+                        Icon(Icons.info_outline, color: p.mut, size: 19)
+                      ])),
+                    if (_servers.isEmpty) const SizedBox(height: 10),
+                    if (_rooms.isNotEmpty) ...[
+                      Row(children: [
+                        const Text('الغرف المفتوحة',
+                            style: TextStyle(
+                                fontSize: 15, fontWeight: FontWeight.w800)),
+                        const Spacer(),
+                        Text('${_rooms.length} الآن',
+                            style: TextStyle(color: p.mut, fontSize: 11))
+                      ]),
+                      const SizedBox(height: 8),
+                      for (final room in _rooms.take(10))
+                        Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Tile(
+                                onTap: () => _openRoom(room),
+                                child: Row(children: [
+                                  Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                          color: lilac,
+                                          borderRadius:
+                                              BorderRadius.circular(13)),
+                                      child:
+                                          const Icon(Icons.mic, color: inkC)),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                      child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                        Text(room.name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w700)),
+                                        Text(
+                                            '${room.capacity} مقعد · مفتوحة الآن',
+                                            style: TextStyle(
+                                                color: p.mut, fontSize: 11))
+                                      ])),
+                                  Icon(Icons.chevron_left, color: p.mut)
+                                ])))
+                    ],
+                    if (_rooms.isNotEmpty) const SizedBox(height: 4),
+                    Row(children: [
+                      Expanded(
+                          child: Tile(
+                              bg: lime,
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Cap('Favorites'),
+                                    const SizedBox(height: 4),
+                                    Text('${s.favs.length}',
                                         style: const TextStyle(
-                                            fontWeight: FontWeight.w700)),
-                                    Text('${room.capacity} مقعد · مفتوحة الآن',
-                                        style: TextStyle(
-                                            color: p.mut, fontSize: 11))
-                                  ])),
-                              Icon(Icons.chevron_left, color: p.mut)
-                            ])))
-                ],
-                if (_rooms.isNotEmpty) const SizedBox(height: 4),
-                Row(children: [
-                  Expanded(
-                      child: Tile(
-                          bg: lime,
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Cap('Favorites'),
-                                const SizedBox(height: 4),
-                                Text('${s.favs.length}',
-                                    style: const TextStyle(
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.w600)),
-                                const Text('servers',
-                                    style: TextStyle(fontSize: 11))
-                              ]))),
-                  const SizedBox(width: 8),
-                  Expanded(
-                      child: Tile(
-                          bg: lilac,
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Cap('Voice rooms'),
-                                const SizedBox(height: 4),
-                                Text('$totalRooms',
-                                    style: const TextStyle(
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.w600)),
-                                const Text('open now',
-                                    style: TextStyle(fontSize: 11))
-                              ])))
-                ]),
-                const SizedBox(height: 12),
-                Row(children: [
-                  chip('All', 0),
-                  chip('Joined ${s.joined.length}', 1),
-                  chip('Favorites ${s.favs.length}', 2)
-                ]),
-                const SizedBox(height: 10),
-                if (list.isEmpty)
-                  Padding(
-                      padding: const EdgeInsets.all(30),
-                      child: Center(
-                          child: Text(
-                              _tab == 1
-                                  ? 'No joined servers yet'
-                                  : _tab == 2
-                                      ? 'No favorites yet'
-                                      : 'No servers found',
-                              style: TextStyle(color: p.mut)))),
-                for (final server in list)
-                  Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: ServerCard(server: server)),
-              ],
-            ])));
+                                            fontSize: 22,
+                                            fontWeight: FontWeight.w600)),
+                                    const Text('سيرفرات',
+                                        style: TextStyle(fontSize: 11))
+                                  ]))),
+                      const SizedBox(width: 8),
+                      Expanded(
+                          child: Tile(
+                              bg: lilac,
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Cap('Voice rooms'),
+                                    const SizedBox(height: 4),
+                                    Text('$totalRooms',
+                                        style: const TextStyle(
+                                            fontSize: 22,
+                                            fontWeight: FontWeight.w600)),
+                                    const Text('مفتوحة الآن',
+                                        style: TextStyle(fontSize: 11))
+                                  ])))
+                    ]),
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      chip('الكل', 0),
+                      chip('المنضم إليها ${s.joined.length}', 1),
+                      chip('المفضلة ${s.favs.length}', 2)
+                    ]),
+                    const SizedBox(height: 10),
+                    if (list.isEmpty)
+                      Padding(
+                          padding: const EdgeInsets.all(30),
+                          child: Center(
+                              child: Text(
+                                  _tab == 1
+                                      ? 'No joined servers yet'
+                                      : _tab == 2
+                                          ? 'No favorites yet'
+                                          : 'No servers found',
+                                  style: TextStyle(color: p.mut)))),
+                    for (final server in list)
+                      Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: ServerCard(server: server)),
+                  ],
+                ])));
   }
 
   Future<void> _showCreateRoom() async {

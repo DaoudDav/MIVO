@@ -4,6 +4,7 @@ import '../services/repo.dart';
 import '../theme.dart';
 import '../ui/avatar.dart';
 import '../ui/widgets.dart';
+import 'chat_screen.dart';
 
 class ContactsTab extends StatefulWidget {
   const ContactsTab({super.key});
@@ -60,6 +61,8 @@ class _ContactsTabState extends State<ContactsTab> {
           child: Tile(
             radius: 18,
             pad: const EdgeInsets.all(9),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => ChatScreen(contact: r))),
             child: Row(children: [
               AvatarTile(avatar: 0, skin: 0, tee: 0, size: 42),
               const SizedBox(width: 10),
@@ -94,10 +97,17 @@ class _ContactsTabState extends State<ContactsTab> {
       child: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(12), children: [
-          const Padding(
-              padding: EdgeInsets.fromLTRB(3, 4, 3, 10),
-              child: Text('Contacts',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
+          Padding(
+              padding: const EdgeInsets.fromLTRB(3, 4, 3, 10),
+              child: Row(children: [
+                const Expanded(
+                    child: Text('المحادثات',
+                        style: TextStyle(
+                            fontSize: 25, fontWeight: FontWeight.w800))),
+                IconButton(
+                    onPressed: _load,
+                    icon: Icon(Icons.refresh_rounded, color: p.ink))
+              ])),
           if (_loading)
             const Padding(
                 padding: EdgeInsets.all(30),

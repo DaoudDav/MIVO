@@ -16,7 +16,12 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int _i = 0;
   Timer? _beat;
-  static const _tabs = [HomeTab(), ContactsTab(), StoreTab(), ProfileTab()];
+  late final List<Widget> _tabs = [
+    const HomeTab(),
+    const SizedBox.shrink(),
+    const SizedBox.shrink(),
+    const SizedBox.shrink()
+  ];
   static const _icons = [
     Icons.home_rounded,
     Icons.people_alt_rounded,
@@ -32,6 +37,19 @@ class _ShellState extends State<Shell> {
   }
 
   void _tick() => Repo.heartbeat().catchError((_) {});
+
+  void _openTab(int index) {
+    if (_tabs[index] is SizedBox) {
+      _tabs[index] = switch (index) {
+        1 => const ContactsTab(),
+        2 => const StoreTab(),
+        3 => const ProfileTab(),
+        _ => const HomeTab(),
+      };
+    }
+    setState(() => _i = index);
+  }
+
   @override
   void dispose() {
     _beat?.cancel();
@@ -63,7 +81,7 @@ class _ShellState extends State<Shell> {
                       for (var k = 0; k < _labels.length; k++)
                         Expanded(
                             child: GestureDetector(
-                                onTap: () => setState(() => _i = k),
+                                onTap: () => _openTab(k),
                                 child: AnimatedContainer(
                                     duration: const Duration(milliseconds: 180),
                                     padding:

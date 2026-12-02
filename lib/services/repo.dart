@@ -37,7 +37,7 @@ class Repo {
   static Future<Map<String, dynamic>> myProfile() async => await sb
       .from('profiles')
       .select(
-          'id,username,display_name,bio,avatar_url,language,theme,last_seen_at')
+          'id,username,display_name,bio,avatar_url,language,theme,last_seen_at,avatar,skin,tee,bg,mic_skin')
       .eq('id', myId)
       .single();
 
@@ -48,14 +48,20 @@ class Repo {
   static Future<void> updateLanguage(String language) =>
       sb.from('profiles').update({'language': language}).eq('id', myId);
 
-  // Wardrobe columns are optional in the current production schema. Keep local state authoritative
-  // until the dedicated avatar tables are exposed to the client.
   static Future<void> saveWardrobe(
       {required int avatar,
       required int skin,
       required int tee,
       required int bg,
-      required int mic}) async {}
+      required int mic}) async {
+    await sb.from('profiles').update({
+      'avatar': avatar,
+      'skin': skin,
+      'tee': tee,
+      'bg': bg,
+      'mic_skin': mic,
+    }).eq('id', myId);
+  }
 
   static Future<void> heartbeat() => sb
       .from('profiles')
@@ -184,6 +190,50 @@ class Repo {
       sb.from('favorites').upsert({'user_id': myId, 'friend_id': id});
   static Future<void> removeContact(String id) =>
       sb.from('favorites').delete().eq('user_id', myId).eq('friend_id', id);
+
+  static Future<List<Map<String, dynamic>>> directMessages(
+      String friendId) async {
+    final result = await Future.wait([
+      sb
+          .from('direct_messages')
+          .select('id,sender_id,recipient_id,body,created_at,read_at')
+          .eq('sender_id', myId)
+          .eq('recipient_id', friendId)
+          .order('created_at', ascending: false)
+          .limit(100),
+      sb
+          .from('direct_messages')
+          .select('id,sender_id,recipient_id,body,created_at,read_at')
+          .eq('sender_id', friendId)
+          .eq('recipient_id', myId)
+          .order('created_at', ascending: false)
+          .limit(100),
+    ]);
+    final rows = [
+      for (final row in result[0]) Map<String, dynamic>.from(row),
+      for (final row in result[1]) Map<String, dynamic>.from(row),
+    ];
+    rows.sort((a, b) => DateTime.parse('${a['created_at']}')
+        .compareTo(DateTime.parse('${b['created_at']}')));
+    return rows;
+  }
+
+  static Future<void> sendDirectMessage(String friendId, String body) async {
+    await sb.from('direct_messages').insert({
+      'sender_id': myId,
+      'recipient_id': friendId,
+      'body': body.trim(),
+    });
+  }
+
+  static Future<void> markDirectMessagesRead(String friendId) async {
+    await sb
+        .from('direct_messages')
+        .update({'read_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('sender_id', friendId)
+        .eq('recipient_id', myId)
+        .isFilter('read_at', null);
+  }
 
   static Future<Set<String>> blockedIds() async {
     final data = await sb

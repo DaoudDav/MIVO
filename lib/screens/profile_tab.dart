@@ -24,6 +24,15 @@ class _ProfileTabState extends State<ProfileTab> {
     try {
       final profile = await Repo.myProfile();
       final wallet = await Repo.wallet();
+      final app = AppState.I;
+      int value(String key, int fallback) =>
+          (profile[key] as num?)?.toInt() ?? fallback;
+      app.setWardrobe(
+          avatar: value('avatar', app.avatar),
+          skin: value('skin', app.skin),
+          tee: value('tee', app.tee),
+          bg: value('bg', app.bg),
+          mic: value('mic_skin', app.mic));
       Map<String, dynamic> stats = {};
       try {
         stats = await Repo.profileStats();
@@ -165,39 +174,44 @@ class _ProfileTabState extends State<ProfileTab> {
                 const SizedBox(width: 9),
                 Expanded(
                     child: Tile(
+                        onTap: _showWardrobe,
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                      Row(children: [
-                        Icon(Icons.checkroom, color: p.acc),
-                        const SizedBox(width: 6),
-                        const Text('الخزانة',
-                            style: TextStyle(fontWeight: FontWeight.w700)),
-                        const Spacer(),
-                        Icon(Icons.chevron_left, color: p.mut)
-                      ]),
-                      const SizedBox(height: 12),
-                      Row(children: [
-                        for (var i = 0; i < 3; i++)
-                          Expanded(
-                              child: Padding(
-                                  padding:
-                                      const EdgeInsetsDirectional.only(end: 5),
-                                  child: Container(
-                                      height: 58,
-                                      padding: const EdgeInsets.only(top: 6),
-                                      decoration: BoxDecoration(
-                                          color: kTile[
-                                              (s.avatar + i) % kTile.length],
-                                          borderRadius:
-                                              BorderRadius.circular(12)),
-                                      child: Bust(
-                                          avatar: (s.avatar + i) % 8,
-                                          skin: s.skin,
-                                          tee: s.tee,
-                                          width: 40))))
-                      ])
-                    ])))
+                              Row(children: [
+                                Icon(Icons.checkroom, color: p.acc),
+                                const SizedBox(width: 6),
+                                const Text('الخزانة',
+                                    style:
+                                        TextStyle(fontWeight: FontWeight.w700)),
+                                const Spacer(),
+                                Icon(Icons.chevron_left, color: p.mut)
+                              ]),
+                              const SizedBox(height: 12),
+                              Row(children: [
+                                for (var i = 0; i < 3; i++)
+                                  Expanded(
+                                      child: Padding(
+                                          padding:
+                                              const EdgeInsetsDirectional.only(
+                                                  end: 5),
+                                          child: Container(
+                                              height: 58,
+                                              padding:
+                                                  const EdgeInsets.only(top: 6),
+                                              decoration: BoxDecoration(
+                                                  color: kTile[(s.avatar + i) %
+                                                      kTile.length],
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          12)),
+                                              child: Bust(
+                                                  avatar: (s.avatar + i) % 8,
+                                                  skin: s.skin,
+                                                  tee: s.tee,
+                                                  width: 40))))
+                              ])
+                            ])))
               ]),
               const SizedBox(height: 9),
               Tile(
@@ -214,7 +228,8 @@ class _ProfileTabState extends State<ProfileTab> {
                     }),
                     _setting('جودة الصوت', Icons.graphic_eq, 'تلقائية',
                         onTap: _showAudioQuality),
-                    _setting('اللغة', Icons.language, 'العربية',
+                    _setting('اللغة', Icons.language,
+                        (_profile?['language'] ?? 'العربية').toString(),
                         onTap: _showLanguage),
                     _setting('الوضع الداكن', Icons.dark_mode_outlined, '',
                         trailing: Switch(
@@ -404,6 +419,61 @@ class _ProfileTabState extends State<ProfileTab> {
             const SnackBar(content: Text('تعذر تحميل قائمة الحظر')));
       }
     }
+  }
+
+  void _showWardrobe() {
+    final s = AppState.I;
+    showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (_) => StatefulBuilder(
+            builder: (sheetContext, setSheetState) => Padding(
+                padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text('تخصيص المظهر',
+                          style: TextStyle(
+                              fontSize: 21, fontWeight: FontWeight.w800))),
+                  const SizedBox(height: 6),
+                  Text('اختار الأفاتار الذي يظهر للناس في الغرف',
+                      style: TextStyle(color: Pal.of(context).mut)),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                      height: 104,
+                      child: Row(children: [
+                        for (var i = 0; i < 6; i++)
+                          Expanded(
+                              child: GestureDetector(
+                                  onTap: () {
+                                    s.setWardrobe(avatar: i);
+                                    setSheetState(() {});
+                                    setState(() {});
+                                  },
+                                  child: Container(
+                                      margin: const EdgeInsetsDirectional.only(
+                                          end: 6),
+                                      decoration: BoxDecoration(
+                                          color: kTile[i],
+                                          borderRadius:
+                                              BorderRadius.circular(16),
+                                          border: s.avatar == i
+                                              ? Border.all(
+                                                  color: Pal.of(context).acc,
+                                                  width: 3)
+                                              : null),
+                                      child: Bust(
+                                          avatar: i,
+                                          skin: s.skin,
+                                          tee: s.tee,
+                                          width: 54))))
+                      ])),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                      onPressed: () => Navigator.pop(sheetContext),
+                      icon: const Icon(Icons.check),
+                      label: const Text('حفظ المظهر'))
+                ]))));
   }
 
   Future<void> _editName() async {
