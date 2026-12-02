@@ -16,6 +16,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final _scroll = ScrollController();
   Timer? _poll;
   List<Map<String, dynamic>> _messages = [];
+  String? _conversationId;
   bool _loading = true;
   bool _sending = false;
   String? _error;
@@ -45,8 +46,9 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _load({bool silent = false}) async {
     if (!silent && mounted) setState(() => _loading = true);
     try {
-      final rows = await Repo.directMessages(_friendId);
-      await Repo.markDirectMessagesRead(_friendId);
+      _conversationId ??= await Repo.startDirectConversation(_friendId);
+      final rows = await Repo.conversationMessages(_conversationId!);
+      await Repo.markConversationRead(_conversationId!);
       if (!mounted) return;
       final wasAtBottom = !_scroll.hasClients ||
           _scroll.position.maxScrollExtent - _scroll.position.pixels < 80;
@@ -81,7 +83,8 @@ class _ChatScreenState extends State<ChatScreen> {
     _input.clear();
     setState(() => _sending = true);
     try {
-      await Repo.sendDirectMessage(_friendId, body);
+      _conversationId ??= await Repo.startDirectConversation(_friendId);
+      await Repo.sendConversationMessage(_conversationId!, body);
       await _load(silent: true);
       _scrollToBottom();
     } catch (_) {

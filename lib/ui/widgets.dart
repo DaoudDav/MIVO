@@ -15,8 +15,8 @@ class Tile extends StatelessWidget {
       {super.key,
       this.bg,
       this.fg,
-      this.pad = const EdgeInsets.all(12),
-      this.radius = 22,
+      this.pad = const EdgeInsets.all(14),
+      this.radius = 12,
       this.onTap,
       required this.child});
 
@@ -70,8 +70,7 @@ class GoButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-            color: ink ? p.ink : p.acc,
-            borderRadius: BorderRadius.circular(13)),
+            color: ink ? p.ink : p.acc, borderRadius: BorderRadius.circular(8)),
         child: Text(label,
             style: TextStyle(
                 fontSize: 11,

@@ -136,6 +136,64 @@ class _HomeTabState extends State<HomeTab> {
                   ]),
                   const SizedBox(height: 14),
                   Tile(
+                      bg: radioPanel,
+                      fg: radioText,
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              const Icon(Icons.radio_rounded,
+                                  color: radioGreen),
+                              const SizedBox(width: 8),
+                              const Text('قناة الاستماع',
+                                  style:
+                                      TextStyle(fontWeight: FontWeight.w800)),
+                              const Spacer(),
+                              Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                      color: radioGreen,
+                                      borderRadius: BorderRadius.circular(5)),
+                                  child: const Text('RX READY',
+                                      style: TextStyle(
+                                          color: radioInk,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w900)))
+                            ]),
+                            const SizedBox(height: 12),
+                            Row(children: [
+                              Text(selected?.flag ?? '—',
+                                  style: const TextStyle(fontSize: 25)),
+                              const SizedBox(width: 10),
+                              Text(selected?.name ?? 'اختر ترددًا',
+                                  style: const TextStyle(
+                                      fontSize: 21,
+                                      fontWeight: FontWeight.w900)),
+                              const Spacer(),
+                              IconButton(
+                                  onPressed: () => showFrequencies(context),
+                                  color: radioGreen,
+                                  icon: const Icon(Icons.tune_rounded))
+                            ]),
+                            const SizedBox(height: 7),
+                            Row(children: [
+                              for (var i = 0; i < 16; i++)
+                                Expanded(
+                                    child: Container(
+                                        height: 12,
+                                        margin:
+                                            const EdgeInsetsDirectional.only(
+                                                end: 2),
+                                        color: i < 9 ? radioGreen : radioLine))
+                            ]),
+                            const SizedBox(height: 8),
+                            Text('اضغط على قناة للدخول والتحدث بنظام PTT',
+                                style:
+                                    TextStyle(color: radioMuted, fontSize: 11))
+                          ])),
+                  const SizedBox(height: 14),
+                  Tile(
                       bg: p.ink,
                       fg: p.onInk,
                       child: Row(children: [

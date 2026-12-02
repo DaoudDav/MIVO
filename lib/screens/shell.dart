@@ -64,50 +64,38 @@ class _ShellState extends State<Shell> {
         body: IndexedStack(index: _i, children: _tabs),
         bottomNavigationBar: SafeArea(
             top: false,
-            child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-                child: Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
-                        color: dark ? const Color(0xFF1B2A23) : Colors.white,
-                        borderRadius: BorderRadius.circular(28),
-                        boxShadow: [
-                          BoxShadow(
-                              color: Colors.black.withOpacity(.12),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8))
-                        ]),
-                    child: Row(children: [
-                      for (var k = 0; k < _labels.length; k++)
-                        Expanded(
-                            child: GestureDetector(
-                                onTap: () => _openTab(k),
-                                child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 180),
-                                    padding:
-                                        const EdgeInsets.symmetric(vertical: 8),
-                                    decoration: BoxDecoration(
-                                        color: _i == k
-                                            ? (k == 2 ? lime : p.row)
-                                            : Colors.transparent,
-                                        borderRadius:
-                                            BorderRadius.circular(22)),
-                                    child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(_icons[k],
-                                              color: _i == k ? inkC : p.mut,
-                                              size: 21),
-                                          const SizedBox(height: 2),
-                                          Text(_labels[k],
-                                              style: TextStyle(
-                                                  fontSize: 10,
-                                                  fontWeight: _i == k
-                                                      ? FontWeight.w800
-                                                      : FontWeight.w500,
-                                                  color:
-                                                      _i == k ? inkC : p.mut))
-                                        ]))))
-                    ])))));
+            child: Container(
+                decoration: BoxDecoration(
+                    color: dark ? radioPanel : Colors.white,
+                    border: Border(top: BorderSide(color: p.row))),
+                padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+                child: Row(children: [
+                  for (var k = 0; k < _labels.length; k++)
+                    Expanded(
+                        child: GestureDetector(
+                            onTap: () => _openTab(k),
+                            child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 8),
+                                decoration: BoxDecoration(
+                                    color: _i == k ? p.row : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(8)),
+                                child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(_icons[k],
+                                          color: _i == k ? inkC : p.mut,
+                                          size: 21),
+                                      const SizedBox(height: 2),
+                                      Text(_labels[k],
+                                          style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: _i == k
+                                                  ? FontWeight.w800
+                                                  : FontWeight.w500,
+                                              color: _i == k ? inkC : p.mut))
+                                    ]))))
+                ]))));
   }
 }

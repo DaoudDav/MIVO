@@ -177,13 +177,21 @@ class Repo {
   }
 
   static Future<List<Map<String, dynamic>>> contacts() async {
-    final data = await sb
-        .from('favorites')
-        .select(
-            'friend_id, profiles!favorites_friend_id_fkey(id,username,display_name,last_seen_at,avatar_url)')
-        .eq('user_id', myId)
-        .limit(200);
-    return [for (final row in data) Map<String, dynamic>.from(row)];
+    final data = await sb.rpc('mivo_my_friend_requests');
+    return [
+      for (final raw in (data as List))
+        if (raw['status'] == 'accepted')
+          {
+            'friend_id': raw['peer_id'],
+            'profiles': {
+              'id': raw['peer_id'],
+              'username': raw['username'],
+              'display_name': raw['display_name'],
+              'avatar_url': raw['avatar_url'],
+              'last_seen_at': raw['last_seen_at'],
+            }
+          }
+    ];
   }
 
   static Future<void> addContact(String id) =>
@@ -191,48 +199,37 @@ class Repo {
   static Future<void> removeContact(String id) =>
       sb.from('favorites').delete().eq('user_id', myId).eq('friend_id', id);
 
-  static Future<List<Map<String, dynamic>>> directMessages(
-      String friendId) async {
-    final result = await Future.wait([
-      sb
-          .from('direct_messages')
-          .select('id,sender_id,recipient_id,body,created_at,read_at')
-          .eq('sender_id', myId)
-          .eq('recipient_id', friendId)
-          .order('created_at', ascending: false)
-          .limit(100),
-      sb
-          .from('direct_messages')
-          .select('id,sender_id,recipient_id,body,created_at,read_at')
-          .eq('sender_id', friendId)
-          .eq('recipient_id', myId)
-          .order('created_at', ascending: false)
-          .limit(100),
-    ]);
-    final rows = [
-      for (final row in result[0]) Map<String, dynamic>.from(row),
-      for (final row in result[1]) Map<String, dynamic>.from(row),
-    ];
-    rows.sort((a, b) => DateTime.parse('${a['created_at']}')
-        .compareTo(DateTime.parse('${b['created_at']}')));
-    return rows;
+  static Future<String> startDirectConversation(String friendId) async {
+    final result = await sb
+        .rpc('mivo_start_direct_conversation', params: {'p_peer': friendId});
+    return result.toString();
   }
 
-  static Future<void> sendDirectMessage(String friendId, String body) async {
-    await sb.from('direct_messages').insert({
+  static Future<List<Map<String, dynamic>>> conversationMessages(
+      String conversationId) async {
+    final rows = await sb
+        .from('messages')
+        .select(
+            'id,conversation_id,sender_id,body,created_at,edited_at,deleted_at')
+        .eq('conversation_id', conversationId)
+        .isFilter('deleted_at', null)
+        .order('created_at')
+        .limit(200);
+    return [for (final row in rows) Map<String, dynamic>.from(row)];
+  }
+
+  static Future<void> sendConversationMessage(
+      String conversationId, String body) async {
+    await sb.from('messages').insert({
+      'conversation_id': conversationId,
       'sender_id': myId,
-      'recipient_id': friendId,
       'body': body.trim(),
     });
   }
 
-  static Future<void> markDirectMessagesRead(String friendId) async {
-    await sb
-        .from('direct_messages')
-        .update({'read_at': DateTime.now().toUtc().toIso8601String()})
-        .eq('sender_id', friendId)
-        .eq('recipient_id', myId)
-        .isFilter('read_at', null);
+  static Future<void> markConversationRead(String conversationId) async {
+    await sb.rpc('mivo_mark_conversation_read',
+        params: {'p_conversation': conversationId});
   }
 
   static Future<Set<String>> blockedIds() async {
