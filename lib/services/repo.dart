@@ -37,7 +37,7 @@ class Repo {
   static Future<Map<String, dynamic>> myProfile() async => await sb
       .from('profiles')
       .select(
-          'id,username,display_name,bio,avatar_url,language,theme,last_seen_at,avatar,skin,tee,bg,mic_skin')
+          'id,username,display_name,bio,avatar_url,language,theme,last_seen_at')
       .eq('id', myId)
       .single();
 
@@ -47,21 +47,6 @@ class Repo {
 
   static Future<void> updateLanguage(String language) =>
       sb.from('profiles').update({'language': language}).eq('id', myId);
-
-  static Future<void> saveWardrobe(
-      {required int avatar,
-      required int skin,
-      required int tee,
-      required int bg,
-      required int mic}) async {
-    await sb.from('profiles').update({
-      'avatar': avatar,
-      'skin': skin,
-      'tee': tee,
-      'bg': bg,
-      'mic_skin': mic,
-    }).eq('id', myId);
-  }
 
   static Future<void> heartbeat() => sb
       .from('profiles')
@@ -297,12 +282,23 @@ class Repo {
   }
 
   static Future<List<Map<String, dynamic>>> avatarEquipment() async {
-    final rows = await sb
-        .from('avatar_equipment')
-        .select('category,item_id')
-        .eq('user_id', myId)
-        .limit(20);
+    final rows = await sb.rpc('mivo_profile_equipment');
     return [for (final row in rows) Map<String, dynamic>.from(row)];
+  }
+
+  static Future<Map<String, dynamic>> equipAvatarItem(String itemId) async {
+    final row = await sb.rpc(
+      'mivo_equip_avatar_item',
+      params: {'p_item_id': itemId},
+    );
+    return Map<String, dynamic>.from(row as Map);
+  }
+
+  static Future<void> unequipAvatarCategory(String category) async {
+    await sb.rpc(
+      'mivo_unequip_avatar_category',
+      params: {'p_category': category},
+    );
   }
 
   static Future<void> joinServer(String serverId) async {

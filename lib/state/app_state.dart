@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../services/repo.dart';
 
 /// حالة التطبيق: التردد المختار، السيرفرات المنضم لها والمفضلة، الخزانة، الإعدادات
 class AppState extends ChangeNotifier {
@@ -92,13 +91,6 @@ class AppState extends ChangeNotifier {
     _p.setInt('bg', this.bg);
     _p.setInt('mic', this.mic);
     notifyListeners();
-    unawaited(Repo.saveWardrobe(
-            avatar: this.avatar,
-            skin: this.skin,
-            tee: this.tee,
-            bg: this.bg,
-            mic: this.mic)
-        .catchError((_) {}));
   }
 
   /// لون جسم الميكروفون حسب السكن

@@ -14,13 +14,15 @@ class StoreTab extends StatefulWidget {
 class _StoreTabState extends State<StoreTab> {
   static const categories = {
     'all': 'الكل',
-    'character': 'الأفاتارات',
-    'hat': 'القبعات',
-    'headphones': 'السماعات',
-    'glasses': 'النظارات',
-    'expression': 'التعبيرات',
-    'background': 'الخلفيات',
-    'frame': 'الإطارات'
+    'body': 'لون الروبوت',
+    'skin': 'سكنات',
+    'face': 'الوجه',
+    'head': 'الرأس',
+    'glass': 'النظارات',
+    'outfit': 'الملابس',
+    'ant': 'الأنتينا',
+    'fx': 'التأثيرات',
+    'bg': 'الخلفيات',
   };
   String _category = 'all';
   bool _loading = true;
@@ -243,13 +245,16 @@ class _StoreTabState extends State<StoreTab> {
   }
 
   IconData _iconFor(String category) => switch (category) {
-        'headphones' => Icons.headphones,
-        'background' => Icons.landscape,
-        'frame' => Icons.crop_square,
-        'glasses' => Icons.visibility,
-        'expression' => Icons.emoji_emotions_outlined,
-        'hat' => Icons.emoji_people_outlined,
-        _ => Icons.checkroom,
+        'body' => Icons.palette_outlined,
+        'skin' => Icons.texture,
+        'face' => Icons.face_retouching_natural,
+        'head' => Icons.emoji_people_outlined,
+        'glass' => Icons.visibility,
+        'outfit' => Icons.checkroom,
+        'ant' => Icons.settings_input_antenna,
+        'fx' => Icons.auto_awesome,
+        'bg' => Icons.landscape,
+        _ => Icons.smart_toy_outlined,
       };
 
   void _showDetails(Map<String, dynamic> item) {
