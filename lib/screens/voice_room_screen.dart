@@ -5,6 +5,7 @@ import '../services/repo.dart';
 import '../services/voice.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import '../ui/robot_asset.dart';
 import '../ui/widgets.dart';
 
 /// غرفة صوتية مفتوحة: كل واحد يفتح/يقفل المايك بتاعه
@@ -18,12 +19,16 @@ class VoiceRoomScreen extends StatefulWidget {
 
 class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   late final VoiceSession vs = VoiceSession(widget.room.id);
+  List<Map<String, dynamic>> _equipment = [];
   static const _bgs = [lime, sky, lilac, Color(0xFFFFB020)];
 
   @override
   void initState() {
     super.initState();
     vs.join();
+    Repo.avatarEquipment().then((value) {
+      if (mounted) setState(() => _equipment = value);
+    }).catchError((_) {});
   }
 
   @override
@@ -49,6 +54,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               tee: s.tee,
               speaking: vs.micOn,
               muted: !vs.micOn,
+              avatarPreview: RobotAssetPreview(equipment: _equipment, size: 52),
               bg: _bgs[0],
               avatarSize: 52,
               sub: vs.micOn ? 'Speaking' : 'Mic off'),

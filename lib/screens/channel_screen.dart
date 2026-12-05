@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../data/sample.dart';
+import '../services/repo.dart';
 import '../services/voice.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import '../ui/robot_asset.dart';
 import '../ui/widgets.dart';
 
 /// قناة Walkie-Talkie: اضغط على الميكروفون واستمر عشان تتكلم
@@ -17,11 +19,15 @@ class ChannelScreen extends StatefulWidget {
 
 class _ChannelScreenState extends State<ChannelScreen> {
   late final VoiceSession vs = VoiceSession(widget.channel.id);
+  List<Map<String, dynamic>> _equipment = [];
 
   @override
   void initState() {
     super.initState();
     vs.join();
+    Repo.avatarEquipment().then((value) {
+      if (mounted) setState(() => _equipment = value);
+    }).catchError((_) {});
   }
 
   @override
@@ -76,6 +82,8 @@ class _ChannelScreenState extends State<ChannelScreen> {
                           avatar: s.avatar,
                           skin: s.skin,
                           tee: s.tee,
+                          avatarPreview: RobotAssetPreview(
+                              equipment: _equipment, size: 44),
                           speaking: vs.micOn,
                           avatarSize: 44)),
                   for (final peer in vs.peers)

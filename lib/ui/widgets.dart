@@ -200,6 +200,7 @@ class PeerTile extends StatelessWidget {
   final bool speaking, muted;
   final Color? bg;
   final double avatarSize;
+  final Widget? avatarPreview;
   final String? sub;
   final void Function(String action)? onMenu;
   const PeerTile(
@@ -212,6 +213,7 @@ class PeerTile extends StatelessWidget {
       this.muted = false,
       this.bg,
       this.avatarSize = 46,
+      this.avatarPreview,
       this.sub,
       this.onMenu});
 
@@ -230,7 +232,9 @@ class PeerTile extends StatelessWidget {
         child: DefaultTextStyle.merge(
           style: TextStyle(color: bg != null ? inkC : p.tx, fontSize: 11),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            AvatarTile(avatar: avatar, skin: skin, tee: tee, size: avatarSize),
+            avatarPreview ??
+                AvatarTile(
+                    avatar: avatar, skin: skin, tee: tee, size: avatarSize),
             const SizedBox(height: 5),
             Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
             if (muted)
