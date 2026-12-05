@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../services/repo.dart';
 import '../theme.dart';
-import '../ui/avatar.dart';
+import '../ui/robot_asset.dart';
 import '../ui/widgets.dart';
 
 class StoreTab extends StatefulWidget {
@@ -192,18 +192,15 @@ class _StoreTabState extends State<StoreTab> {
                   Expanded(
                       child: Container(
                           decoration: BoxDecoration(
-                              color: kTile[id.hashCode.abs() % kTile.length],
+                              color: _tileColor(id),
                               borderRadius: const BorderRadius.vertical(
                                   top: Radius.circular(20))),
                           child: Center(
-                              child: category == 'character'
-                                  ? Bust(
-                                      avatar: id.hashCode.abs() % 6,
-                                      skin: 0,
-                                      tee: 5,
-                                      width: 86)
-                                  : Icon(_iconFor(category),
-                                      size: 48, color: p.ink)))),
+                              child:
+                                  category == 'character' || category == 'body'
+                                      ? RobotAssetPreview(item: item, size: 86)
+                                      : Icon(_iconFor(category),
+                                          size: 48, color: p.ink)))),
                   Padding(
                       padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
                       child: Column(
@@ -256,6 +253,17 @@ class _StoreTabState extends State<StoreTab> {
         'bg' => Icons.landscape,
         _ => Icons.smart_toy_outlined,
       };
+
+  Color _tileColor(String id) {
+    const colors = [
+      Color(0xFFD9F2E6),
+      Color(0xFFFFE0D5),
+      Color(0xFFE3DDF8),
+      Color(0xFFFFF0BE),
+      Color(0xFFD6E4FF),
+    ];
+    return colors[id.hashCode.abs() % colors.length];
+  }
 
   void _showDetails(Map<String, dynamic> item) {
     final owned = _owned.contains(item['id'].toString());

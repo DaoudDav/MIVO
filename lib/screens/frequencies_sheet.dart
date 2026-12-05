@@ -73,9 +73,9 @@ class _FrequenciesSheetState extends State<FrequenciesSheet> {
                       borderRadius: BorderRadius.circular(2))),
               const SizedBox(height: 10),
               Row(children: [
-                const Text('Frequencies',
+                const Text('الترددات',
                     style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                        TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
                 const Spacer(),
                 IconButton(
                     icon: Icon(Icons.close, color: p.mut),
@@ -84,7 +84,7 @@ class _FrequenciesSheetState extends State<FrequenciesSheet> {
               TextField(
                   onChanged: (v) => setState(() => _q = v),
                   decoration: InputDecoration(
-                      hintText: 'Find a language or frequency',
+                      hintText: 'ابحث عن لغة أو تردد',
                       prefixIcon: Icon(Icons.search, color: p.mut))),
               const SizedBox(height: 10),
               Expanded(
@@ -106,28 +106,72 @@ class _FrequenciesSheetState extends State<FrequenciesSheet> {
                                       Navigator.pop(context);
                                     },
                                     child: Container(
-                                        padding: const EdgeInsets.all(12),
+                                        padding: const EdgeInsets.fromLTRB(
+                                            14, 13, 12, 13),
                                         decoration: BoxDecoration(
                                             color: selected ? p.ink : p.row,
                                             borderRadius:
-                                                BorderRadius.circular(18)),
+                                                BorderRadius.circular(20),
+                                            border: Border.all(
+                                                color: selected
+                                                    ? lime.withOpacity(.55)
+                                                    : Colors.transparent)),
                                         child: Row(children: [
-                                          Text(f.flag,
-                                              style: const TextStyle(
-                                                  fontSize: 26)),
+                                          Container(
+                                              width: 46,
+                                              height: 46,
+                                              alignment: Alignment.center,
+                                              decoration: BoxDecoration(
+                                                  color:
+                                                      selected ? lime : p.card,
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          15)),
+                                              child: Text(f.flag,
+                                                  style: const TextStyle(
+                                                      fontSize: 24))),
                                           const SizedBox(width: 12),
                                           Expanded(
-                                              child: Text(f.name,
-                                                  style: TextStyle(
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      color: fg))),
-                                          Text(selected ? 'Current' : 'Switch',
-                                              style: TextStyle(
-                                                  fontSize: 11,
-                                                  color:
-                                                      selected ? lime : p.acc,
-                                                  fontWeight: FontWeight.w600))
+                                              child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                Text(f.name,
+                                                    style: TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        color: fg)),
+                                                const SizedBox(height: 6),
+                                                Row(children: [
+                                                  for (var j = 0; j < 12; j++)
+                                                    Expanded(
+                                                        child: Container(
+                                                            height: 5,
+                                                            margin:
+                                                                const EdgeInsetsDirectional
+                                                                    .only(
+                                                                    end: 2),
+                                                            decoration: BoxDecoration(
+                                                                color: j <
+                                                                        (selected
+                                                                            ? 9
+                                                                            : 5)
+                                                                    ? (selected
+                                                                        ? lime
+                                                                        : p.acc)
+                                                                    : p.card,
+                                                                borderRadius:
+                                                                    BorderRadius
+                                                                        .circular(
+                                                                            4))))
+                                                ])
+                                              ])),
+                                          const SizedBox(width: 8),
+                                          Icon(
+                                              selected
+                                                  ? Icons.check_circle
+                                                  : Icons.chevron_left,
+                                              color: selected ? lime : p.mut)
                                         ])));
                               }))
             ])));

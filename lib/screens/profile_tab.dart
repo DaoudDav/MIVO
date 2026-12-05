@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/repo.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
-import '../ui/avatar.dart';
+import '../ui/robot_asset.dart';
 import '../ui/widgets.dart';
 
 class ProfileTab extends StatefulWidget {
@@ -75,14 +75,10 @@ class _ProfileTabState extends State<ProfileTab> {
                         width: 78,
                         height: 78,
                         padding: const EdgeInsets.only(top: 8),
-                        decoration: BoxDecoration(
-                            color: kTile[s.avatar.clamp(0, 7)],
-                            shape: BoxShape.circle),
-                        child: Bust(
-                            avatar: s.avatar,
-                            skin: s.skin,
-                            tee: s.tee,
-                            width: 68)),
+                        decoration:
+                            BoxDecoration(color: p.row, shape: BoxShape.circle),
+                        child:
+                            RobotAssetPreview(equipment: _equipment, size: 68)),
                     const SizedBox(width: 13),
                     Expanded(
                         child: Column(
@@ -207,10 +203,8 @@ class _ProfileTabState extends State<ProfileTab> {
                                                         MainAxisAlignment
                                                             .center,
                                                     children: [
-                                                      Icon(Icons.radio,
-                                                          color: p.acc,
-                                                          size: 20),
-                                                      const SizedBox(height: 3),
+                                                      RobotAssetPreview(
+                                                          item: item, size: 34),
                                                       Text(
                                                           '${item['item_name'] ?? item['category'] ?? 'عنصر'}',
                                                           maxLines: 1,
